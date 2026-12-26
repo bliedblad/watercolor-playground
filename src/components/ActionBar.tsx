@@ -28,7 +28,7 @@ export function ActionBar() {
       <Action icon="image" label="Ref" title="Reference image under the paint (R to show / hide)" popover="reference" onClick={() => app.togglePopover('reference')} />
       <Action icon="paper" label="Paper" title="Paper texture: swap the sheet at any time" popover="paper" onClick={() => app.togglePopover('paper')} />
       <Action icon="save" label="Save" title="Save image (S saves with the last settings)" popover="save" onClick={() => app.togglePopover('save')} />
-      <Action icon="sliders" label="Settings" title="Brush & water settings" popover="settings" onClick={() => app.togglePopover('settings')} />
+      <Action icon="sliders" label="Settings" title="Settings" popover="settings" onClick={() => app.togglePopover('settings')} />
     </Panel>
   );
 }

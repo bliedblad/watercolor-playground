@@ -6,7 +6,7 @@ import { DEFAULT_PAPER, PAPER_SIZES, PAPERS, type PaperPreset } from '../engine/
 import { ExportStore } from '../export/ExportStore';
 import type { HandMode } from '../hand/HandMode';
 import { HAND_IDLE, type HandCursor, type HandStatus } from '../hand/types';
-import { customEntry, PALETTE, type PaletteEntry } from '../palette';
+import { customEntry, findPaletteEntry, isThemeId, PALETTE, themeById, type PaletteEntry, type ThemeId } from '../palette';
 import { isProjectFile, type ProjectData } from '../project/format';
 import { ProjectStore } from '../project/ProjectStore';
 import { decodeImage, isRasterFile } from '../reference/decode';
@@ -34,6 +34,14 @@ const PAPER_SIZE_KEY = 'watercolor.paperSize';
 const PARAMS_KEY = 'watercolor.params';
 const PIGMENT_KEY = 'watercolor.pigment';
 const STYLUS_KEY = 'watercolor.stylusOnly';
+const THEME_KEY = 'watercolor.theme';
+const storedThemeId = (): ThemeId => {
+  try {
+    const raw = localStorage.getItem(THEME_KEY);
+    const parsed = raw ? JSON.parse(raw) as { id?: unknown } : null;
+    return isThemeId(parsed?.id) ? parsed.id : 'default';
+  } catch { return 'default'; }
+};
 /** Zoom stops for the zoom buttons and keys (Figma-like). */
 const ZOOM_STEPS = [0.02, 0.05, 0.1, 0.25, 0.33, 0.5, 0.67, 1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32];
 
@@ -81,7 +89,9 @@ export class AppStore {
   /** The tool to highlight in the toolbar. */
   readonly shownTool = computed(() => this.strokeTool.value ?? this.tool.value);
   readonly params = persisted<Params>(PARAMS_KEY, { ...DEFAULT_PARAMS }, sanitizeParams);
-  readonly current = signal<PaletteEntry>(PALETTE.find(e => e.hex.toLowerCase() === (storedString.get(PIGMENT_KEY) ?? '').toLowerCase()) ?? PALETTE[5]);
+  readonly theme = persisted(THEME_KEY, { id: 'default' as ThemeId }, v => ({ id: isThemeId(v.id) ? v.id : 'default' }));
+  readonly palette = computed(() => themeById(this.theme.value.id).entries);
+  readonly current = signal<PaletteEntry>(findPaletteEntry(storedString.get(PIGMENT_KEY) ?? '', themeById(storedThemeId()).entries) ?? PALETTE[5]);
   readonly previous = signal<PaletteEntry>(PALETTE[0]);
   /** Finger `touch` on the glass never paints. Pencil, mouse, and camera hand tracking still do. Fresh launches default to on. */
   readonly stylusOnly = persisted(STYLUS_KEY, { on: true }, v => ({ on: v.on !== false }));
@@ -100,7 +110,9 @@ export class AppStore {
   readonly canRedo = computed(() => this.history.value.index < this.history.value.list.length);
   /** Small panels that drop down under the action bar, one at a time. */
   readonly popover = signal<PopoverId | null>(null);
-  readonly libraryOpen = signal(false);
+  readonly toolFlyoutOpen = signal(false);
+  readonly themesOpen = signal(false);
+  readonly zoomOpen = signal(false);
   readonly confirmClear = signal(false);
   readonly hasPaint = signal(false);
   readonly hintGone = signal(false);
@@ -190,11 +202,12 @@ export class AppStore {
 
   setTool(t: UiTool) {
     const prev = this.tool.peek();
-    if (this.isPanelTool(t) && t !== prev) this.toggleLibrary(false);
     this.reference.stopAdjust();
     for (const [id, p] of this.panelTools) if (p.tool.active.peek() && id !== t) p.tool.deactivate();
     this.tool.value = t;
     if (this.isPanelTool(t)) this.panelTools.get(t)!.tool.activate();
+    // panel tools open their own options; keep the fly-out from covering them
+    if (this.isPanelTool(t) && t !== prev) this.toolFlyoutOpen.value = false;
   }
 
   setParams(p: Partial<Params>) { this.params.value = { ...this.params.value, ...p }; }
@@ -324,7 +337,7 @@ export class AppStore {
     this.engine.restore(snapshot);   // throws if the sheet does not fit this GPU
     this.paperSize.value = sanitizeSize({ preset: h.doc.sizePreset, w, h: h2 });
     this.params.value = { ...DEFAULT_PARAMS, ...h.tool.params };
-    this.choose(PALETTE.find(e => e.hex.toLowerCase() === h.tool.hex.toLowerCase()) ?? customEntry(h.tool.hex));
+    this.choose(findPaletteEntry(h.tool.hex, this.palette.peek()) ?? customEntry(h.tool.hex));
     this.reference.forFill.value = !!(h.reference?.forFill && image);
     this.reference.askFill.value = false;
     let brush = this.allBrushes.peek().find(b => b.id === h.tool.brushId);
@@ -402,6 +415,29 @@ export class AppStore {
 
   setStylusOnly(on: boolean) { this.stylusOnly.value = { on }; }
 
+  /** Swap the 15-swatch palette. Keeps the same slot when possible so shortcuts stay familiar. */
+  setTheme(id: ThemeId) {
+    if (!isThemeId(id) || id === this.theme.peek().id) { this.themesOpen.value = false; return; }
+    const prev = this.palette.peek();
+    const next = themeById(id).entries;
+    const cur = this.current.peek();
+    const idx = prev.findIndex(e => e.hex.toLowerCase() === cur.hex.toLowerCase() || e.name === cur.name);
+    this.theme.value = { id };
+    if (cur.name !== 'Custom') this.choose(next[idx >= 0 ? idx : 0] ?? next[0]);
+    this.themesOpen.value = false;
+  }
+
+  /** Restore Flow, Bleed, Edges, Grain and Dry speed without touching brush size, water or pigment. */
+  resetPaintBehavior() {
+    this.setParams({
+      flow: DEFAULT_PARAMS.flow,
+      bleed: DEFAULT_PARAMS.bleed,
+      edge: DEFAULT_PARAMS.edge,
+      granulation: DEFAULT_PARAMS.granulation,
+      dry: DEFAULT_PARAMS.dry,
+    });
+  }
+
   private syncUndoBridge(index: number, length: number) {
     if (index > this.lastHistoryIndex) {
       for (let i = this.lastHistoryIndex; i < index; i++) recordBridgeUndoStep();
@@ -436,11 +472,34 @@ export class AppStore {
   togglePopover(name: PopoverId, force?: boolean) {
     const open = force ?? this.popover.peek() !== name;
     this.popover.value = open ? name : null;
+    if (open) this.closeFlyouts();
   }
 
   closePopovers() { this.popover.value = null; }
 
-  toggleLibrary(force?: boolean) { this.libraryOpen.value = force ?? !this.libraryOpen.peek(); }
+  toggleToolFlyout(force?: boolean) {
+    const open = force ?? !this.toolFlyoutOpen.peek();
+    this.toolFlyoutOpen.value = open;
+    if (open) { this.themesOpen.value = false; this.zoomOpen.value = false; this.popover.value = null; }
+  }
+
+  toggleThemes(force?: boolean) {
+    const open = force ?? !this.themesOpen.peek();
+    this.themesOpen.value = open;
+    if (open) { this.toolFlyoutOpen.value = false; this.zoomOpen.value = false; this.popover.value = null; }
+  }
+
+  toggleZoom(force?: boolean) {
+    const open = force ?? !this.zoomOpen.peek();
+    this.zoomOpen.value = open;
+    if (open) { this.toolFlyoutOpen.value = false; this.themesOpen.value = false; this.popover.value = null; }
+  }
+
+  closeFlyouts() {
+    this.toolFlyoutOpen.value = false;
+    this.themesOpen.value = false;
+    this.zoomOpen.value = false;
+  }
 
   /** Escape: the most transient thing goes first. */
   escape() {
@@ -449,7 +508,7 @@ export class AppStore {
     if (this.reference.askFill.peek()) { this.reference.useForFill(false); return; }
     if (this.reference.stopAdjust()) return;
     for (const p of this.panelTools.values()) if (p.tool.stop()) return;
-    this.toggleLibrary(false);
+    if (this.toolFlyoutOpen.peek() || this.themesOpen.peek() || this.zoomOpen.peek()) { this.closeFlyouts(); return; }
     this.closePopovers();
   }
 

@@ -32,8 +32,8 @@ export function Paper({ app, onReady, onError }: { app: AppStore | null; onReady
         // Stylus-only ignores finger contacts on the glass. Mouse, pen, and hand tracking still reach the tools.
         if (a.stylusOnly.peek().on && e.pointerType === 'touch') return;
         a.hintGone.value = true;
-        // painting dismisses the library so it never covers the work for long
-        a.toggleLibrary(false);
+        // painting dismisses fly-outs so they never cover the work for long
+        a.closeFlyouts();
         gesture()?.down?.(e, uv(e));
       }}
       onPointerMove={e => gesture()?.move?.(e, uv(e))}
