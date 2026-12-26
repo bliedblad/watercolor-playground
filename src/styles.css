@@ -104,7 +104,34 @@ button { font: inherit; color: inherit; }
   border-color: rgba(42, 42, 51, 0.18);
 }
 .flyout-sliders { padding: 2px 2px 4px; }
-.tool-flyout .brushes { max-height: min(240px, 32vh); overflow-y: auto; padding: 4px 2px; }
+.stroke-scroll { position: relative; min-height: 0; }
+.stroke-scroll.more-below::after {
+  content: '';
+  position: absolute; left: 0; right: 8px; bottom: 0; height: 28px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(246, 243, 236, 0), var(--paper) 88%);
+}
+.tool-flyout .brushes {
+  /* Two full stroke rows plus half of the third, so the cut-off cards read as a scroll cue. */
+  --stroke-row: 74px;
+  height: calc(2.5 * var(--stroke-row) + 2 * 6px + 8px);
+  max-height: none;
+  overflow-y: scroll;
+  padding: 4px 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(138, 115, 80, 0.55) rgba(138, 115, 80, 0.12);
+}
+.tool-flyout .brushes::-webkit-scrollbar { width: 7px; }
+.tool-flyout .brushes::-webkit-scrollbar-track {
+  background: rgba(138, 115, 80, 0.12);
+  border-radius: 999px;
+}
+.tool-flyout .brushes::-webkit-scrollbar-thumb {
+  background: rgba(138, 115, 80, 0.55);
+  border-radius: 999px;
+  border: 1px solid rgba(246, 243, 236, 0.7);
+}
+.tool-flyout .brushes::-webkit-scrollbar-thumb:hover { background: rgba(138, 115, 80, 0.75); }
 .panel-head {
   display: grid; grid-template-columns: 1fr auto; align-items: start; column-gap: 8px;
   padding: 12px 10px 8px 14px; border-bottom: 1px solid var(--line);

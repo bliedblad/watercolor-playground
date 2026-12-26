@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { useApp } from '../app/context';
 import { ENGINE_TOOLS, PANEL_TOOLS } from '../app/registry';
 import { STROKE_TOOLS, type StrokeTool } from '../app/store';
@@ -46,6 +46,14 @@ export function ToolFlyout() {
   const params = app.toolParams.value[strokeTool];
   const file = useRef<HTMLInputElement>(null);
   const root = useRef<HTMLDivElement>(null);
+  const strokes = useRef<HTMLDivElement>(null);
+  const [moreBelow, setMoreBelow] = useState(false);
+
+  const syncMoreBelow = () => {
+    const el = strokes.current;
+    if (!el) { setMoreBelow(false); return; }
+    setMoreBelow(el.scrollTop + el.clientHeight < el.scrollHeight - 2);
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -58,6 +66,20 @@ export function ToolFlyout() {
     window.addEventListener('pointerdown', away);
     return () => window.removeEventListener('pointerdown', away);
   }, [open, app]);
+
+  useEffect(() => {
+    if (!open) return;
+    syncMoreBelow();
+    const frame = requestAnimationFrame(syncMoreBelow);
+    const el = strokes.current;
+    el?.addEventListener('scroll', syncMoreBelow, { passive: true });
+    window.addEventListener('resize', syncMoreBelow);
+    return () => {
+      cancelAnimationFrame(frame);
+      el?.removeEventListener('scroll', syncMoreBelow);
+      window.removeEventListener('resize', syncMoreBelow);
+    };
+  }, [open, tool, app.allBrushes.value.length]);
 
   const set = (p: Partial<Params>) => app.setToolStroke(p);
 
@@ -78,11 +100,13 @@ export function ToolFlyout() {
         <div class="flyout-section">
           <span class="flyout-label">Stroke</span>
           <p class="flyout-sub">Shape follows the stroke, pen tilt or a set angle. Dry brushes skip the paper tooth.</p>
-          <div class="brushes" role="listbox" aria-label="Stroke">
-            {app.allBrushes.value.map(b => (
-              <BrushCard key={b.id} brush={b} hex={hex} selected={b.id === selected} visible={open}
-                onPick={() => app.chooseBrush(b)} onRemove={() => app.removeBrush(b.id)} />
-            ))}
+          <div class={`stroke-scroll${moreBelow ? ' more-below' : ''}`}>
+            <div ref={strokes} class="brushes" role="listbox" aria-label="Stroke">
+              {app.allBrushes.value.map(b => (
+                <BrushCard key={b.id} brush={b} hex={hex} selected={b.id === selected} visible={open}
+                  onPick={() => app.chooseBrush(b)} onRemove={() => app.removeBrush(b.id)} />
+              ))}
+            </div>
           </div>
           <div class="library-foot">
             <button class="import" title="Use an image as a brush tip: PNG, JPG or HEIC" onClick={() => file.current?.click()}>
