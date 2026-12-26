@@ -6,7 +6,7 @@ import { DEFAULT_PAPER, PAPER_SIZES, PAPERS, type PaperPreset } from '../engine/
 import { ExportStore } from '../export/ExportStore';
 import type { HandMode } from '../hand/HandMode';
 import { HAND_IDLE, type HandCursor, type HandStatus } from '../hand/types';
-import { customEntry, PALETTE, type PaletteEntry } from '../palette';
+import { customEntry, findPaletteEntry, isThemeId, PALETTE, themeById, type PaletteEntry, type ThemeId } from '../palette';
 import { isProjectFile, type ProjectData } from '../project/format';
 import { ProjectStore } from '../project/ProjectStore';
 import { decodeImage, isRasterFile } from '../reference/decode';
@@ -32,8 +32,17 @@ const PAPER_KEY = 'watercolor.paper';
 const PAPER_LOOK_KEY = 'watercolor.paperLook';
 const PAPER_SIZE_KEY = 'watercolor.paperSize';
 const PARAMS_KEY = 'watercolor.params';
+const TOOL_PARAMS_KEY = 'watercolor.toolParams';
 const PIGMENT_KEY = 'watercolor.pigment';
 const STYLUS_KEY = 'watercolor.stylusOnly';
+const THEME_KEY = 'watercolor.theme';
+const storedThemeId = (): ThemeId => {
+  try {
+    const raw = localStorage.getItem(THEME_KEY);
+    const parsed = raw ? JSON.parse(raw) as { id?: unknown } : null;
+    return isThemeId(parsed?.id) ? parsed.id : 'default';
+  } catch { return 'default'; }
+};
 /** Zoom stops for the zoom buttons and keys (Figma-like). */
 const ZOOM_STEPS = [0.02, 0.05, 0.1, 0.25, 0.33, 0.5, 0.67, 1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32];
 
@@ -49,16 +58,71 @@ const clamp01 = (v: unknown, fallback: number) => {
   const n = Number(v);
   return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : fallback;
 };
-const sanitizeParams = (v: Params): Params => ({
-  size: clamp01(v.size, DEFAULT_PARAMS.size),
-  water: clamp01(v.water, DEFAULT_PARAMS.water),
-  load: clamp01(v.load, DEFAULT_PARAMS.load),
-  flow: clamp01(v.flow, DEFAULT_PARAMS.flow),
-  bleed: clamp01(v.bleed, DEFAULT_PARAMS.bleed),
-  dry: clamp01(v.dry, DEFAULT_PARAMS.dry),
-  edge: clamp01(v.edge, DEFAULT_PARAMS.edge),
-  granulation: clamp01(v.granulation, DEFAULT_PARAMS.granulation),
+/** Tools that keep their own Size, Water and Pigment sliders. Fill has none. */
+export const STROKE_TOOLS = ['brush', 'water', 'pen', 'lift', 'text', 'shape'] as const;
+export type StrokeTool = typeof STROKE_TOOLS[number];
+/** Tools that paint with a brush tip and remember which one. */
+export const TIP_TOOLS = ['brush', 'water', 'lift', 'text', 'shape'] as const;
+export type TipTool = typeof TIP_TOOLS[number];
+export interface StrokeParams { size: number; water: number; load: number }
+export interface TipParams extends StrokeParams { brushId: string }
+export interface PaperParams { flow: number; bleed: number; dry: number; edge: number; granulation: number }
+export type ToolParamsMap = {
+  brush: TipParams; water: TipParams; pen: StrokeParams; lift: TipParams; text: TipParams; shape: TipParams;
+};
+const isStrokeTool = (t: UiTool): t is StrokeTool => (STROKE_TOOLS as readonly string[]).includes(t);
+const isTipTool = (t: UiTool): t is TipTool => (TIP_TOOLS as readonly string[]).includes(t);
+const DEFAULT_BRUSH_ID = BRUSH_PRESETS[0].id;
+const DEFAULT_STROKE: StrokeParams = { size: DEFAULT_PARAMS.size, water: DEFAULT_PARAMS.water, load: DEFAULT_PARAMS.load };
+const DEFAULT_PAPER_PARAMS: PaperParams = {
+  flow: DEFAULT_PARAMS.flow, bleed: DEFAULT_PARAMS.bleed, dry: DEFAULT_PARAMS.dry,
+  edge: DEFAULT_PARAMS.edge, granulation: DEFAULT_PARAMS.granulation,
+};
+const sanitizeStroke = (v: Partial<StrokeParams> | undefined, fallback: StrokeParams = DEFAULT_STROKE): StrokeParams => ({
+  size: clamp01(v?.size, fallback.size),
+  water: clamp01(v?.water, fallback.water),
+  load: clamp01(v?.load, fallback.load),
 });
+const sanitizeBrushId = (v: unknown, fallback = DEFAULT_BRUSH_ID) => (typeof v === 'string' && v ? v : fallback);
+const sanitizeTip = (v: Partial<TipParams> | undefined, fallback: TipParams): TipParams => ({
+  ...sanitizeStroke(v, fallback),
+  brushId: sanitizeBrushId(v?.brushId, fallback.brushId),
+});
+const sanitizePaperParams = (v: Partial<PaperParams>): PaperParams => ({
+  flow: clamp01(v.flow, DEFAULT_PAPER_PARAMS.flow),
+  bleed: clamp01(v.bleed, DEFAULT_PAPER_PARAMS.bleed),
+  dry: clamp01(v.dry, DEFAULT_PAPER_PARAMS.dry),
+  edge: clamp01(v.edge, DEFAULT_PAPER_PARAMS.edge),
+  granulation: clamp01(v.granulation, DEFAULT_PAPER_PARAMS.granulation),
+});
+const sanitizeParams = (v: Params): Params => ({ ...sanitizeStroke(v), ...sanitizePaperParams(v) });
+/** First launch after the split: copy the old shared stroke sliders onto every tool. */
+const seedStroke = (): StrokeParams => {
+  try {
+    const raw = localStorage.getItem(PARAMS_KEY);
+    const parsed = raw ? JSON.parse(raw) as Partial<StrokeParams> : null;
+    if (parsed && typeof parsed === 'object') return sanitizeStroke(parsed);
+  } catch { /* storage blocked or corrupt */ }
+  return { ...DEFAULT_STROKE };
+};
+const seedBrushId = (): string => sanitizeBrushId(storedString.get(BRUSH_KEY), DEFAULT_BRUSH_ID);
+const defaultToolParams = (): ToolParamsMap => {
+  const seed = seedStroke();
+  const brushId = seedBrushId();
+  const tip = (): TipParams => ({ ...seed, brushId });
+  return { brush: tip(), water: tip(), pen: { ...seed }, lift: tip(), text: tip(), shape: tip() };
+};
+const sanitizeToolParams = (v: Partial<ToolParamsMap>): ToolParamsMap => {
+  const defaults = defaultToolParams();
+  return {
+    brush: sanitizeTip(v.brush, defaults.brush),
+    water: sanitizeTip(v.water, defaults.water),
+    pen: sanitizeStroke(v.pen, defaults.pen),
+    lift: sanitizeTip(v.lift, defaults.lift),
+    text: sanitizeTip(v.text, defaults.text),
+    shape: sanitizeTip(v.shape, defaults.shape),
+  };
+};
 const handErrorText = (e: unknown) => {
   const name = e instanceof Error ? e.name : '';
   if (name === 'NotAllowedError' || name === 'SecurityError') return 'Camera access was denied';
@@ -80,8 +144,19 @@ export class AppStore {
   readonly strokeTool = signal<Tool | null>(null);
   /** The tool to highlight in the toolbar. */
   readonly shownTool = computed(() => this.strokeTool.value ?? this.tool.value);
-  readonly params = persisted<Params>(PARAMS_KEY, { ...DEFAULT_PARAMS }, sanitizeParams);
-  readonly current = signal<PaletteEntry>(PALETTE.find(e => e.hex.toLowerCase() === (storedString.get(PIGMENT_KEY) ?? '').toLowerCase()) ?? PALETTE[5]);
+  /** Shared sheet behaviour: Flow, Bleed, Edges, Grain, Dry speed. */
+  readonly paperParams = persisted<PaperParams>(PARAMS_KEY, { ...DEFAULT_PAPER_PARAMS }, sanitizePaperParams);
+  /** Size, Water, Pigment, and brush tip, remembered separately for each painting tool. */
+  readonly toolParams = persisted<ToolParamsMap>(TOOL_PARAMS_KEY, defaultToolParams(), sanitizeToolParams);
+  /** Paper behaviour plus the stroke sliders of the tool currently painting. */
+  readonly params = computed<Params>(() => {
+    const t = this.strokeTool.value ?? this.tool.value;
+    const stroke = this.toolParams.value[isStrokeTool(t) ? t : 'brush'];
+    return { ...this.paperParams.value, ...stroke };
+  });
+  readonly theme = persisted(THEME_KEY, { id: 'default' as ThemeId }, v => ({ id: isThemeId(v.id) ? v.id : 'default' }));
+  readonly palette = computed(() => themeById(this.theme.value.id).entries);
+  readonly current = signal<PaletteEntry>(findPaletteEntry(storedString.get(PIGMENT_KEY) ?? '', themeById(storedThemeId()).entries) ?? PALETTE[5]);
   readonly previous = signal<PaletteEntry>(PALETTE[0]);
   /** Finger `touch` on the glass never paints. Pencil, mouse, and camera hand tracking still do. Fresh launches default to on. */
   readonly stylusOnly = persisted(STYLUS_KEY, { on: true }, v => ({ on: v.on !== false }));
@@ -100,7 +175,9 @@ export class AppStore {
   readonly canRedo = computed(() => this.history.value.index < this.history.value.list.length);
   /** Small panels that drop down under the action bar, one at a time. */
   readonly popover = signal<PopoverId | null>(null);
-  readonly libraryOpen = signal(false);
+  readonly toolFlyoutOpen = signal(false);
+  readonly themesOpen = signal(false);
+  readonly zoomOpen = signal(false);
   readonly confirmClear = signal(false);
   readonly hasPaint = signal(false);
   readonly hintGone = signal(false);
@@ -140,7 +217,7 @@ export class AppStore {
         this.syncUndoBridge(index, list.length);
       },
       onDocumentChange: d => this.syncDocument(d),
-      onStrokeTool: t => { this.strokeTool.value = t; },
+      onStrokeTool: t => { this.strokeTool.value = t; this.applyActiveBrush(); },
       onPaintChange: painted => { this.hasPaint.value = painted; },
       onViewChange: (z, d) => {
         this.zoom.value = z;
@@ -162,6 +239,7 @@ export class AppStore {
     this.reference = new ReferenceStore(this.engine);
     this.exporter = new ExportStore(this.engine, () => this.paper.peek().name);
     this.project = new ProjectStore(this);
+    if (!storedString.get(TOOL_PARAMS_KEY)) storedString.set(TOOL_PARAMS_KEY, JSON.stringify(this.toolParams.peek()));
 
     // mirror state into the engine (paper and reference changes are recorded as undo steps by the actions below)
     effect(() => this.engine.setParams(this.params.value));
@@ -173,13 +251,32 @@ export class AppStore {
     effect(() => { const t = this.tool.value; if (isEngineTool(t)) this.engine.setTool(t); });
     effect(() => { this.engine.interactive = isEngineTool(this.tool.value) && !this.reference.adjusting.value; });
     effect(() => storedString.set(BRUSH_KEY, this.brush.value.id));
+    this.applyActiveBrush();
 
     void loadCustomBrushes().then(list => {
       this.customs.value = list;
-      const wanted = storedString.get(BRUSH_KEY);
-      const b = wanted && this.allBrushes.peek().find(x => x.id === wanted);
-      if (b) this.brush.value = b;
+      this.applyActiveBrush();
     });
+  }
+
+  /** Brush tip remembered for a tool, or the default built-in if that custom tip is gone. */
+  private brushFor(tool: TipTool): Brush {
+    const id = this.toolParams.peek()[tool].brushId;
+    return this.allBrushes.peek().find(b => b.id === id) ?? this.builtIn[0];
+  }
+
+  /** Point `this.brush` at the tip saved for the tool currently painting. */
+  private applyActiveBrush() {
+    const t = this.strokeTool.peek() ?? this.tool.peek();
+    if (!isTipTool(t)) return;
+    const next = this.brushFor(t);
+    if (this.brush.peek().id !== next.id) this.brush.value = next;
+  }
+
+  private rememberBrush(tool: TipTool, brushId: string) {
+    const cur = this.toolParams.peek();
+    if (cur[tool].brushId === brushId) return;
+    this.toolParams.value = { ...cur, [tool]: { ...cur[tool], brushId } };
   }
 
   /** A panel tool's store by id, typed by the caller. */
@@ -190,14 +287,33 @@ export class AppStore {
 
   setTool(t: UiTool) {
     const prev = this.tool.peek();
-    if (this.isPanelTool(t) && t !== prev) this.toggleLibrary(false);
     this.reference.stopAdjust();
     for (const [id, p] of this.panelTools) if (p.tool.active.peek() && id !== t) p.tool.deactivate();
     this.tool.value = t;
     if (this.isPanelTool(t)) this.panelTools.get(t)!.tool.activate();
+    this.applyActiveBrush();
+    // panel tools open their own options; keep the fly-out from covering them
+    if (this.isPanelTool(t) && t !== prev) this.toolFlyoutOpen.value = false;
   }
 
-  setParams(p: Partial<Params>) { this.params.value = { ...this.params.value, ...p }; }
+  setParams(p: Partial<Params>) {
+    if (p.size !== undefined || p.water !== undefined || p.load !== undefined) this.setToolStroke(p);
+    if (p.flow !== undefined || p.bleed !== undefined || p.dry !== undefined || p.edge !== undefined || p.granulation !== undefined) {
+      this.paperParams.value = sanitizePaperParams({ ...this.paperParams.peek(), ...p });
+    }
+  }
+
+  /** Update Size, Water or Pigment for one tool (the painting tool, unless `tool` is given). */
+  setToolStroke(p: Partial<StrokeParams>, tool?: StrokeTool) {
+    const selected = this.strokeTool.peek() ?? this.tool.peek();
+    const id = tool ?? (isStrokeTool(selected) ? selected : 'brush');
+    const cur = this.toolParams.peek();
+    const next = sanitizeStroke({ ...cur[id], ...p }, cur[id]);
+    this.toolParams.value = {
+      ...cur,
+      [id]: isTipTool(id) ? { ...next, brushId: (cur[id] as TipParams).brushId } : next,
+    };
+  }
 
   choose(e: PaletteEntry) {
     const cur = this.current.peek();
@@ -208,9 +324,11 @@ export class AppStore {
   }
 
   chooseBrush(b: Brush) {
-    this.brush.value = b;
     const t = this.tool.peek();
-    if (t === 'pen' || t === 'lift') this.setTool('brush');
+    if (t === 'pen' || t === 'fill') this.setTool('brush');
+    const tip = this.tool.peek();
+    if (isTipTool(tip)) this.rememberBrush(tip, b.id);
+    this.brush.value = b;
   }
 
   /** Swap the paper under the painting; the paint stays. One undo step. */
@@ -265,7 +383,16 @@ export class AppStore {
     saveCustomBrushes(this.customs.value);
     this.engine.forgetBrush(id);
     forgetTipImages(id);
-    if (this.brush.peek().id === id) this.chooseBrush(this.builtIn[0]);
+    const fallback = this.builtIn[0].id;
+    const cur = this.toolParams.peek();
+    let changed = false;
+    const next = { ...cur };
+    for (const tool of TIP_TOOLS) {
+      if (cur[tool].brushId === id) { next[tool] = { ...cur[tool], brushId: fallback }; changed = true; }
+    }
+    if (changed) this.toolParams.value = next;
+    this.applyActiveBrush();
+    if (this.brush.peek().id === id) this.brush.value = this.builtIn[0];
   }
 
   /** A file picked or dropped: SVGs become a shape to trace, rasters a brush tip. */
@@ -323,8 +450,10 @@ export class AppStore {
     };
     this.engine.restore(snapshot);   // throws if the sheet does not fit this GPU
     this.paperSize.value = sanitizeSize({ preset: h.doc.sizePreset, w, h: h2 });
-    this.params.value = { ...DEFAULT_PARAMS, ...h.tool.params };
-    this.choose(PALETTE.find(e => e.hex.toLowerCase() === h.tool.hex.toLowerCase()) ?? customEntry(h.tool.hex));
+    const restored = sanitizeParams({ ...DEFAULT_PARAMS, ...h.tool.params });
+    this.paperParams.value = sanitizePaperParams(restored);
+    this.setToolStroke({ size: restored.size, water: restored.water, load: restored.load });
+    this.choose(findPaletteEntry(h.tool.hex, this.palette.peek()) ?? customEntry(h.tool.hex));
     this.reference.forFill.value = !!(h.reference?.forFill && image);
     this.reference.askFill.value = false;
     let brush = this.allBrushes.peek().find(b => b.id === h.tool.brushId);
@@ -402,6 +531,23 @@ export class AppStore {
 
   setStylusOnly(on: boolean) { this.stylusOnly.value = { on }; }
 
+  /** Swap the 15-swatch palette. Keeps the same slot when possible so shortcuts stay familiar. */
+  setTheme(id: ThemeId) {
+    if (!isThemeId(id) || id === this.theme.peek().id) { this.themesOpen.value = false; return; }
+    const prev = this.palette.peek();
+    const next = themeById(id).entries;
+    const cur = this.current.peek();
+    const idx = prev.findIndex(e => e.hex.toLowerCase() === cur.hex.toLowerCase() || e.name === cur.name);
+    this.theme.value = { id };
+    if (cur.name !== 'Custom') this.choose(next[idx >= 0 ? idx : 0] ?? next[0]);
+    this.themesOpen.value = false;
+  }
+
+  /** Restore Flow, Bleed, Edges, Grain and Dry speed without touching any tool's stroke sliders. */
+  resetPaintBehavior() {
+    this.paperParams.value = { ...DEFAULT_PAPER_PARAMS };
+  }
+
   private syncUndoBridge(index: number, length: number) {
     if (index > this.lastHistoryIndex) {
       for (let i = this.lastHistoryIndex; i < index; i++) recordBridgeUndoStep();
@@ -436,11 +582,34 @@ export class AppStore {
   togglePopover(name: PopoverId, force?: boolean) {
     const open = force ?? this.popover.peek() !== name;
     this.popover.value = open ? name : null;
+    if (open) this.closeFlyouts();
   }
 
   closePopovers() { this.popover.value = null; }
 
-  toggleLibrary(force?: boolean) { this.libraryOpen.value = force ?? !this.libraryOpen.peek(); }
+  toggleToolFlyout(force?: boolean) {
+    const open = force ?? !this.toolFlyoutOpen.peek();
+    this.toolFlyoutOpen.value = open;
+    if (open) { this.themesOpen.value = false; this.zoomOpen.value = false; this.popover.value = null; }
+  }
+
+  toggleThemes(force?: boolean) {
+    const open = force ?? !this.themesOpen.peek();
+    this.themesOpen.value = open;
+    if (open) { this.toolFlyoutOpen.value = false; this.zoomOpen.value = false; this.popover.value = null; }
+  }
+
+  toggleZoom(force?: boolean) {
+    const open = force ?? !this.zoomOpen.peek();
+    this.zoomOpen.value = open;
+    if (open) { this.toolFlyoutOpen.value = false; this.themesOpen.value = false; this.popover.value = null; }
+  }
+
+  closeFlyouts() {
+    this.toolFlyoutOpen.value = false;
+    this.themesOpen.value = false;
+    this.zoomOpen.value = false;
+  }
 
   /** Escape: the most transient thing goes first. */
   escape() {
@@ -449,7 +618,7 @@ export class AppStore {
     if (this.reference.askFill.peek()) { this.reference.useForFill(false); return; }
     if (this.reference.stopAdjust()) return;
     for (const p of this.panelTools.values()) if (p.tool.stop()) return;
-    this.toggleLibrary(false);
+    if (this.toolFlyoutOpen.peek() || this.themesOpen.peek() || this.zoomOpen.peek()) { this.closeFlyouts(); return; }
     this.closePopovers();
   }
 

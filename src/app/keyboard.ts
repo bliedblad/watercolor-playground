@@ -1,5 +1,4 @@
 import { useEffect } from 'preact/hooks';
-import { PALETTE } from '../palette';
 import { ENGINE_TOOLS, PANEL_TOOLS } from './registry';
 import type { AppStore } from './store';
 
@@ -37,8 +36,8 @@ export function useKeyboard(app: AppStore) {
       else if (k === 'f') {
         if (document.fullscreenElement) void document.exitFullscreen();
         else void document.documentElement.requestFullscreen?.();
-      } else if (/^[1-9]$/.test(k)) app.choose(PALETTE[Number(k) - 1]);
-      else if (k === '0') app.choose(PALETTE[PALETTE.length - 1]);
+      }       else if (/^[1-9]$/.test(k)) { const p = app.palette.peek()[Number(k) - 1]; if (p) app.choose(p); }
+      else if (k === '0') { const list = app.palette.peek(); app.choose(list[list.length - 1]); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

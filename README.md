@@ -18,7 +18,7 @@ Pigment is stored as a light spectrum rather than as RGB, so mixes work like pai
 
 Rounds, flats, a rigger, a hake, a mop, a fan, a dry brush, a sponge, spatter, stipple, sumi and more. Each brush has its own tip and its own way of handling water. A dry brush only touches the bumps of the paper, so its strokes break up. Flats and daggers follow the tilt of an Apple Pencil.
 
-You can also turn any PNG or JPG into a brush: choose **Import texture…** in the brush library, or drop an image onto the page.
+You can also turn any PNG, JPG or HEIC into a brush: choose **Import texture…** in the tool fly-out, or drop an image onto the page.
 
 ![The brush library open next to sample strokes of all 14 brushes in different colours](docs/screenshots/brushes.webp)
 
@@ -41,7 +41,7 @@ You can also turn any PNG or JPG into a brush: choose **Import texture…** in t
 
 ## How to paint
 
-1. Pick a pigment from the palette at the bottom and a brush from the top of the left toolbar.
+1. Pick a pigment from the footer palette and a brush from the tool fly-out on the left of the footer.
 2. Paint with the **Brush** (B). While the paint is wet, add a second colour next to it and watch them mix.
 3. Use **Water** (W) to soften edges or move wet paint around.
 4. Press **Dry** (D) when you want to glaze over a layer without disturbing it.
@@ -134,7 +134,7 @@ Pigment moves between neighbouring pixels only as far as the water on both sides
 | --- | --- |
 | [src/engine/](src/engine/) | WebGL2 simulation and renderer, brushes, papers, spectral colour, undo history |
 | [src/app/](src/app/) | App state (`store.ts`), the tool list (`registry.ts`), keyboard shortcuts |
-| [src/components/](src/components/) | Toolbar, palette, brush library, panels, overlays |
+| [src/components/](src/components/) | Footer palette, tool fly-out, zoom, panels, overlays |
 | [src/ui/](src/ui/) | Shared building blocks: panels, sliders, icons |
 | [src/text/](src/text/), [src/shapes/](src/shapes/), [src/fill/](src/fill/) | The Text, Shape and Fill tools |
 | [src/draw/](src/draw/) | Draws text and shape paths as real brush strokes |
