@@ -12,6 +12,7 @@ import { ProjectStore } from '../project/ProjectStore';
 import { decodeImage, isRasterFile } from '../reference/decode';
 import { ReferenceStore } from '../reference/ReferenceStore';
 import type { ShapeStore } from '../shapes/ShapeStore';
+import type { TextStore } from '../text/TextStore';
 import { isSvgFile } from '../shapes/svgImport';
 import { brushFromStored, loadCustomBrushes, makeCustomBrush, saveCustomBrushes, tipFromImage } from '../ui/customBrushes';
 import { forgetTipImages } from '../ui/preview';
@@ -150,7 +151,7 @@ export class AppStore {
   readonly toolParams = persisted<ToolParamsMap>(TOOL_PARAMS_KEY, defaultToolParams(), sanitizeToolParams);
   /** Paper behaviour plus the stroke sliders of the tool currently painting. */
   readonly params = computed<Params>(() => {
-    const t = this.strokeTool.value ?? this.tool.value;
+    const t = this.paintingTool();
     const stroke = this.toolParams.value[isStrokeTool(t) ? t : 'brush'];
     return { ...this.paperParams.value, ...stroke };
   });
@@ -251,7 +252,15 @@ export class AppStore {
     effect(() => { const t = this.tool.value; if (isEngineTool(t)) this.engine.setTool(t); });
     effect(() => { this.engine.interactive = isEngineTool(this.tool.value) && !this.reference.adjusting.value; });
     effect(() => storedString.set(BRUSH_KEY, this.brush.value.id));
-    this.applyActiveBrush();
+    // Text and Shape inherit the Draw with tool, so switching Brush / Pen / Water must refresh the tip
+    effect(() => {
+      this.tool.value;
+      this.strokeTool.value;
+      this.toolParams.value;
+      this.panelTool<TextStore>('text').settings.value.tool;
+      this.panelTool<ShapeStore>('shape').settings.value.tool;
+      this.applyActiveBrush();
+    });
 
     void loadCustomBrushes().then(list => {
       this.customs.value = list;
@@ -265,9 +274,20 @@ export class AppStore {
     return this.allBrushes.peek().find(b => b.id === id) ?? this.builtIn[0];
   }
 
+  /**
+   * The painting tool whose Size / Water / Pigment / tip are in effect.
+   * Text and Shape borrow those from the Draw with choice (Brush, Pen, or Water).
+   */
+  private paintingTool(): UiTool {
+    const t = this.strokeTool.value ?? this.tool.value;
+    if (t === 'text') return this.panelTools.get('text') ? this.panelTool<TextStore>('text').settings.value.tool : 'brush';
+    if (t === 'shape') return this.panelTools.get('shape') ? this.panelTool<ShapeStore>('shape').settings.value.tool : 'brush';
+    return t;
+  }
+
   /** Point `this.brush` at the tip saved for the tool currently painting. */
   private applyActiveBrush() {
-    const t = this.strokeTool.peek() ?? this.tool.peek();
+    const t = this.paintingTool();
     if (!isTipTool(t)) return;
     const next = this.brushFor(t);
     if (this.brush.peek().id !== next.id) this.brush.value = next;
@@ -310,7 +330,7 @@ export class AppStore {
 
   /** Update Size, Water or Pigment for one tool (the painting tool, unless `tool` is given). */
   setToolStroke(p: Partial<StrokeParams>, tool?: StrokeTool) {
-    const selected = this.strokeTool.peek() ?? this.tool.peek();
+    const selected = this.paintingTool();
     const id = tool ?? (isStrokeTool(selected) ? selected : 'brush');
     const cur = this.toolParams.peek();
     const next = sanitizeStroke({ ...cur[id], ...p }, cur[id]);
@@ -331,7 +351,7 @@ export class AppStore {
   chooseBrush(b: Brush) {
     const t = this.tool.peek();
     if (t === 'pen' || t === 'fill') this.setTool('brush');
-    const tip = this.tool.peek();
+    const tip = this.paintingTool();
     if (isTipTool(tip)) this.rememberBrush(tip, b.id);
     this.brush.value = b;
   }

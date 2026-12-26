@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useApp } from '../app/context';
 import { ENGINE_TOOLS, PANEL_TOOLS } from '../app/registry';
-import { STROKE_TOOLS, type StrokeTool } from '../app/store';
 import { resizeTick } from '../app/resize';
 import type { Brush } from '../engine/brushes';
 import type { Params } from '../engine/Engine';
@@ -11,10 +10,10 @@ import { Slider } from '../ui/Slider';
 
 const TOOLS = [...ENGINE_TOOLS.map(t => ({ ...t, icon: t.id as string })), ...PANEL_TOOLS];
 
-const usesBrushTip = (tool: string) => tool !== 'pen' && tool !== 'fill';
-const showsSize = (tool: string) => tool !== 'fill';
-const showsWater = (tool: string) => tool === 'brush' || tool === 'water' || tool === 'text' || tool === 'shape';
-const showsPigment = (tool: string) => tool === 'brush' || tool === 'text' || tool === 'shape';
+const usesBrushTip = (tool: string) => tool === 'brush' || tool === 'water' || tool === 'lift';
+const showsSize = (tool: string) => tool === 'brush' || tool === 'water' || tool === 'pen' || tool === 'lift';
+const showsWater = (tool: string) => tool === 'brush' || tool === 'water';
+const showsPigment = (tool: string) => tool === 'brush';
 
 function BrushCard({ brush, hex, selected, visible, onPick, onRemove }: {
   brush: Brush; hex: string; selected: boolean; visible: boolean; onPick(): void; onRemove(): void;
@@ -49,8 +48,7 @@ export function ToolFlyout() {
   const shown = app.shownTool.value, tool = app.tool.value;
   const hex = app.previewHex.value;
   const selected = app.brush.value.id;
-  const strokeTool: StrokeTool = (STROKE_TOOLS as readonly string[]).includes(tool) ? tool as StrokeTool : 'brush';
-  const params = app.toolParams.value[strokeTool];
+  const params = app.params.value;
   const file = useRef<HTMLInputElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
