@@ -90,6 +90,10 @@ button { font: inherit; color: inherit; }
 .flyout-label {
   font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); padding: 0 2px;
 }
+.flyout-sub, .tool-flyout .note {
+  margin: 0; padding: 0 2px;
+  font-size: 10px; line-height: 1.35; color: var(--ink-faint);
+}
 .tool-pick-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .panel .tool-pick {
   color: var(--ink-soft); min-height: 52px; padding: 7px 2px;
@@ -100,7 +104,7 @@ button { font: inherit; color: inherit; }
   border-color: rgba(42, 42, 51, 0.18);
 }
 .flyout-sliders { padding: 2px 2px 4px; }
-.tool-flyout .brushes { max-height: min(280px, 36vh); overflow-y: auto; }
+.tool-flyout .brushes { max-height: min(240px, 32vh); overflow-y: auto; padding: 4px 2px; }
 .panel-head {
   display: grid; grid-template-columns: 1fr auto; align-items: start; column-gap: 8px;
   padding: 12px 10px 8px 14px; border-bottom: 1px solid var(--line);
@@ -131,7 +135,8 @@ button { font: inherit; color: inherit; }
 .brush:hover .remove, .brush.on .remove { opacity: 1; }
 .brush .remove:hover { color: #a0281c; }
 
-.library-foot { display: flex; align-items: center; gap: 10px; padding: 4px 2px 2px; }
+.library-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 2px 2px 0; }
+.library-foot .note { flex: 1 1 140px; min-width: 0; }
 .panel .import { flex-direction: row; gap: 6px; padding: 6px 10px; border: 1px dashed var(--ink-faint); }
 .panel .import span { font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; }
 

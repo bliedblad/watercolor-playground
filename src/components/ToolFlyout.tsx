@@ -76,8 +76,9 @@ export function ToolFlyout() {
       </div>
       {usesBrushTip(tool) && (
         <div class="flyout-section">
-          <span class="flyout-label">Brush tip</span>
-          <div class="brushes" role="listbox" aria-label="Brush tips">
+          <span class="flyout-label">Stroke</span>
+          <p class="flyout-sub">Shape follows the stroke, pen tilt or a set angle. Dry brushes skip the paper tooth.</p>
+          <div class="brushes" role="listbox" aria-label="Stroke">
             {app.allBrushes.value.map(b => (
               <BrushCard key={b.id} brush={b} hex={hex} selected={b.id === selected} visible={open}
                 onPick={() => app.chooseBrush(b)} onRemove={() => app.removeBrush(b.id)} />
@@ -87,6 +88,7 @@ export function ToolFlyout() {
             <button class="import" title="Use an image as a brush tip: PNG, JPG or HEIC" onClick={() => file.current?.click()}>
               <Icon name="plus" size={16} /><span>Import texture…</span>
             </button>
+            <span class="note">PNG or JPG. Light background is inverted automatically.</span>
           </div>
           <input ref={file} type="file" accept="image/*,.heic,.heif" hidden onChange={e => {
             const el = e.currentTarget as HTMLInputElement, f = el.files?.[0];
