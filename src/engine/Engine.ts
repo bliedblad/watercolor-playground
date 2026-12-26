@@ -126,6 +126,7 @@ export const MIN_ZOOM = 0.02;
 export const MAX_ZOOM = 32;
 const FIT_PADDING = 24;        // CSS px around the sheet when zoomed to fit
 const PAN_KEEP = 48;           // CSS px of the sheet that always stays on screen
+const CHROME_FALLBACK = 68;    // CSS px used before the header / footer have mounted
 const FIX_DURATION = 1.2;
 const WET_THRESHOLD = 0.004;   // below this nothing moves, so the sim can sleep
 const MASK_BLOCK = 16;         // texels per wet-mask cell
@@ -282,14 +283,32 @@ export class WatercolorEngine {
     if (this.fitMode) this.fitZoom(); else this.updateView();
   }
 
-  /** The zoom that shows the whole sheet with a margin. */
+  /** Header and footer cover the canvas; fit and pan keep the sheet in the remaining stage. */
+  private chromeInsets() {
+    const header = document.querySelector('.actions');
+    const footer = document.querySelector('.palette-bar');
+    const top = header instanceof HTMLElement ? header.getBoundingClientRect().bottom : CHROME_FALLBACK;
+    const bottom = footer instanceof HTMLElement
+      ? Math.max(0, window.innerHeight - footer.getBoundingClientRect().top)
+      : CHROME_FALLBACK;
+    return { top, bottom };
+  }
+
+  /** The zoom that shows the whole sheet in the stage between the header and footer. */
   private fitZoom() {
     const [cw, ch] = this.canvasSize;
-    const pad = 2 * FIT_PADDING * this.dpr;
-    const z = Math.min((cw - pad) / this.dw, (ch - pad) / this.dh) / this.dpr;
+    const { top, bottom } = this.chromeInsets();
+    const pad = FIT_PADDING;
+    const availW = Math.max(1, cw / this.dpr - 2 * pad);
+    const availH = Math.max(1, ch / this.dpr - top - bottom - 2 * pad);
+    const z = Math.min(availW / this.dw, availH / this.dh);
     this.zoomLevel = clamp(z, MIN_ZOOM, MAX_ZOOM);
-    this.pan = [0, 0];
     this.fitMode = true;
+    const stageTop = (top + pad) * this.dpr;
+    const stageBottom = ch - (bottom + pad) * this.dpr;
+    const stageCy = (stageTop + stageBottom) / 2;
+    // pan is relative to a canvas-centred sheet; shift so the sheet sits in the stage
+    this.pan = [0, (ch / 2 - stageCy)];
     this.updateView();
   }
 
@@ -297,10 +316,17 @@ export class WatercolorEngine {
   private updateView() {
     const [cw, ch] = this.canvasSize;
     const s = this.zoomLevel * this.dpr, w = this.dw * s, h = this.dh * s;
-    // keep a strip of the sheet on screen so it can't be lost off the edge
+    const { top, bottom } = this.chromeInsets();
+    // keep a strip of the sheet in the unobstructed stage so it can't hide under the chrome
     const keep = PAN_KEEP * this.dpr;
-    const mx = Math.max(0, (cw + w) / 2 - keep), my = Math.max(0, (ch + h) / 2 - keep);
-    this.pan = [clamp(this.pan[0], -mx, mx), clamp(this.pan[1], -my, my)];
+    const visTop = top * this.dpr, visBottom = ch - bottom * this.dpr;
+    const mx = Math.max(0, (cw + w) / 2 - keep);
+    const panYMax = (ch + h) / 2 - visTop - keep;
+    const panYMin = ch - visBottom + keep - (ch + h) / 2;
+    this.pan = [
+      clamp(this.pan[0], -mx, mx),
+      clamp(this.pan[1], Math.min(panYMin, panYMax), Math.max(panYMin, panYMax)),
+    ];
     this.view = { x: (cw - w) / 2 + this.pan[0], y: (ch - h) / 2 + this.pan[1], w, h };
     this.dirtyAll = true;
     this.updateCursor();
