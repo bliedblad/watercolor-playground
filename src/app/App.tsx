@@ -22,6 +22,8 @@ function Chrome() {
   useKeyboard(app);
   useEffect(() => {
     const onResize = () => { app.resize(); bumpResize(); };
+    // the engine first fits before the header and footer exist; refit once chrome is in the DOM
+    onResize();
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, [app]);

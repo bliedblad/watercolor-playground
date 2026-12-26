@@ -130,27 +130,67 @@ function SizeSection() {
   );
 }
 
+function PapersGrid({ current }: { current: PaperPreset }) {
+  const app = useApp();
+  const open = app.popover.value === 'paper';
+  const papers = useRef<HTMLDivElement>(null);
+  const [moreBelow, setMoreBelow] = useState(false);
+
+  const syncMoreBelow = () => {
+    const el = papers.current;
+    if (!el) { setMoreBelow(false); return; }
+    setMoreBelow(el.scrollTop + el.clientHeight < el.scrollHeight - 2);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    syncMoreBelow();
+    const frame = requestAnimationFrame(syncMoreBelow);
+    const el = papers.current;
+    el?.addEventListener('scroll', syncMoreBelow, { passive: true });
+    window.addEventListener('resize', syncMoreBelow);
+    return () => {
+      cancelAnimationFrame(frame);
+      el?.removeEventListener('scroll', syncMoreBelow);
+      window.removeEventListener('resize', syncMoreBelow);
+    };
+  }, [open]);
+
+  return (
+    <div class="paper-types">
+      <div class={`papers-scroll${moreBelow ? ' more-below' : ''}`}>
+        <span class="section-label">Paper types</span>
+        <div ref={papers} class="papers" role="listbox" aria-label="Paper">
+          {PAPERS.map(p => <PaperCard key={p.id} paper={p} selected={p.id === current.id} onPick={() => app.choosePaper(p)} />)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function PaperPanel() {
   const app = useApp();
   const current = app.paper.value;
   return (
     <Panel class="popover paper-panel" open={app.popover.value === 'paper'} role="dialog" label="Paper">
       <PanelHead title="Paper" sub={current.hint} />
-      <SizeSection />
-      <Slider label="Texture" title="How strongly the paper's tooth, fibres and flecks show. Saved images use the same strength."
-        value={app.paperLook.value.texture} onInput={v => app.setPaperTexture(v)} onChange={v => app.setPaperTexture(v, 'commit')} />
-      <div class="paint-behavior">
-        <span class="section-label">Paint & paper behavior</span>
-        <Slider label="Flow" title="Strength of the water's motion" value={app.params.value.flow} onInput={v => app.setParams({ flow: v })} />
-        <Slider label="Bleed" title="Diffusion of pigment through wet paper" value={app.params.value.bleed} onInput={v => app.setParams({ bleed: v })} />
-        <Slider label="Edges" title="Tide-line darkening at drying edges" value={app.params.value.edge} onInput={v => app.setParams({ edge: v })} />
-        <Slider label="Grain" title="Pigment settling into the paper grain" value={app.params.value.granulation} onInput={v => app.setParams({ granulation: v })} />
-        <Slider label="Dry speed" title="How quickly wet paint dries" value={app.params.value.dry} onInput={v => app.setParams({ dry: v })} />
-        <button class="reset" title={`Restore Flow, Bleed, Edges, Grain and Dry speed to defaults (size, water and pigment stay as they are). Defaults: flow ${DEFAULT_PARAMS.flow}, bleed ${DEFAULT_PARAMS.bleed}.`}
-          onClick={() => app.resetPaintBehavior()}>Reset paint behavior</button>
-      </div>
-      <div class="papers" role="listbox" aria-label="Paper">
-        {PAPERS.map(p => <PaperCard key={p.id} paper={p} selected={p.id === current.id} onPick={() => app.choosePaper(p)} />)}
+      <div class="paper-body">
+        <div class="paper-controls">
+          <SizeSection />
+          <Slider label="Texture" title="How strongly the paper's tooth, fibres and flecks show. Saved images use the same strength."
+            value={app.paperLook.value.texture} onInput={v => app.setPaperTexture(v)} onChange={v => app.setPaperTexture(v, 'commit')} />
+          <div class="paint-behavior">
+            <span class="section-label">Paint & paper behavior</span>
+            <Slider label="Flow" title="Strength of the water's motion" value={app.params.value.flow} onInput={v => app.setParams({ flow: v })} />
+            <Slider label="Bleed" title="Diffusion of pigment through wet paper" value={app.params.value.bleed} onInput={v => app.setParams({ bleed: v })} />
+            <Slider label="Edges" title="Tide-line darkening at drying edges" value={app.params.value.edge} onInput={v => app.setParams({ edge: v })} />
+            <Slider label="Grain" title="Pigment settling into the paper grain" value={app.params.value.granulation} onInput={v => app.setParams({ granulation: v })} />
+            <Slider label="Dry speed" title="How quickly wet paint dries" value={app.params.value.dry} onInput={v => app.setParams({ dry: v })} />
+            <button class="reset" title={`Restore Flow, Bleed, Edges, Grain and Dry speed to defaults (size, water and pigment stay as they are). Defaults: flow ${DEFAULT_PARAMS.flow}, bleed ${DEFAULT_PARAMS.bleed}.`}
+              onClick={() => app.resetPaintBehavior()}>Reset paint behavior</button>
+          </div>
+        </div>
+        <PapersGrid current={current} />
       </div>
     </Panel>
   );
