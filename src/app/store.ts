@@ -15,6 +15,7 @@ import type { ShapeStore } from '../shapes/ShapeStore';
 import { isSvgFile } from '../shapes/svgImport';
 import { brushFromStored, loadCustomBrushes, makeCustomBrush, saveCustomBrushes, tipFromImage } from '../ui/customBrushes';
 import { forgetTipImages } from '../ui/preview';
+import { bindIosUndoBridge, recordBridgeUndoStep, resetIosUndoBridge, setupIosUndoBridge, syncBridgeAfterAppRedo, syncBridgeAfterAppUndo } from './ios-undo-bridge';
 import { Navigation } from './navigation';
 import { persisted, storedString } from './persisted';
 import { ENGINE_TOOLS, PANEL_TOOLS } from './registry';
@@ -30,6 +31,9 @@ const BRUSH_KEY = 'watercolor.brush';
 const PAPER_KEY = 'watercolor.paper';
 const PAPER_LOOK_KEY = 'watercolor.paperLook';
 const PAPER_SIZE_KEY = 'watercolor.paperSize';
+const PARAMS_KEY = 'watercolor.params';
+const PIGMENT_KEY = 'watercolor.pigment';
+const STYLUS_KEY = 'watercolor.stylusOnly';
 /** Zoom stops for the zoom buttons and keys (Figma-like). */
 const ZOOM_STEPS = [0.02, 0.05, 0.1, 0.25, 0.33, 0.5, 0.67, 1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32];
 
@@ -41,10 +45,25 @@ const sanitizeSize = (v: PaperSizeChoice): PaperSizeChoice => {
   return { preset, w, h };
 };
 const isEngineTool = (t: UiTool): t is Tool => ENGINE_TOOLS.some(e => e.id === t);
+const clamp01 = (v: unknown, fallback: number) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : fallback;
+};
+const sanitizeParams = (v: Params): Params => ({
+  size: clamp01(v.size, DEFAULT_PARAMS.size),
+  water: clamp01(v.water, DEFAULT_PARAMS.water),
+  load: clamp01(v.load, DEFAULT_PARAMS.load),
+  flow: clamp01(v.flow, DEFAULT_PARAMS.flow),
+  bleed: clamp01(v.bleed, DEFAULT_PARAMS.bleed),
+  dry: clamp01(v.dry, DEFAULT_PARAMS.dry),
+  edge: clamp01(v.edge, DEFAULT_PARAMS.edge),
+  granulation: clamp01(v.granulation, DEFAULT_PARAMS.granulation),
+});
 const handErrorText = (e: unknown) => {
   const name = e instanceof Error ? e.name : '';
   if (name === 'NotAllowedError' || name === 'SecurityError') return 'Camera access was denied';
   if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'No camera found';
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'Hand tracking needs an internet connection';
   return 'Could not start hand tracking';
 };
 
@@ -61,9 +80,11 @@ export class AppStore {
   readonly strokeTool = signal<Tool | null>(null);
   /** The tool to highlight in the toolbar. */
   readonly shownTool = computed(() => this.strokeTool.value ?? this.tool.value);
-  readonly params = signal<Params>({ ...DEFAULT_PARAMS });
-  readonly current = signal<PaletteEntry>(PALETTE[5]);
+  readonly params = persisted<Params>(PARAMS_KEY, { ...DEFAULT_PARAMS }, sanitizeParams);
+  readonly current = signal<PaletteEntry>(PALETTE.find(e => e.hex.toLowerCase() === (storedString.get(PIGMENT_KEY) ?? '').toLowerCase()) ?? PALETTE[5]);
   readonly previous = signal<PaletteEntry>(PALETTE[0]);
+  /** Finger `touch` on the glass never paints. Pencil, mouse, and camera hand tracking still do. Fresh launches default to on. */
+  readonly stylusOnly = persisted(STYLUS_KEY, { on: true }, v => ({ on: v.on !== false }));
   readonly builtIn: Brush[] = BRUSH_PRESETS.map(p => buildBrush(p));
   readonly customs = signal<Brush[]>([]);
   readonly allBrushes = computed(() => [...this.builtIn, ...this.customs.value]);
@@ -81,6 +102,7 @@ export class AppStore {
   readonly popover = signal<PopoverId | null>(null);
   readonly libraryOpen = signal(false);
   readonly confirmClear = signal(false);
+  readonly hasPaint = signal(false);
   readonly hintGone = signal(false);
   /** The sheet as chosen in the Paper panel (remembered for next time). */
   readonly paperSize = persisted<PaperSizeChoice>(PAPER_SIZE_KEY, { preset: 'screen', w: 0, h: 0 }, sanitizeSize);
@@ -103,7 +125,7 @@ export class AppStore {
   /** The active panel tool, if the current tool is one. */
   readonly activePanelTool = computed(() => this.panelTools.get(this.tool.value)?.tool ?? null);
 
-  private confirmTimer = 0;
+  private lastHistoryIndex = 0;
   private handMode: HandMode | null = null;
   private handStarting: Promise<void> | null = null;
   private textureBefore: DocState | null = null;
@@ -112,9 +134,14 @@ export class AppStore {
   constructor(canvas: HTMLCanvasElement, cursor: HTMLElement) {
     const size = this.paperSize.peek();
     this.engine = new WatercolorEngine(canvas, cursor, {
-      onHistoryChange: (list, index) => { this.history.value = { list, index }; },
+      onHistoryChange: (list, index) => {
+        this.history.value = { list, index };
+        if (this.engine) this.hasPaint.value = this.engine.hasPaint;
+        this.syncUndoBridge(index, list.length);
+      },
       onDocumentChange: d => this.syncDocument(d),
       onStrokeTool: t => { this.strokeTool.value = t; },
+      onPaintChange: painted => { this.hasPaint.value = painted; },
       onViewChange: (z, d) => {
         this.zoom.value = z;
         const cur = this.docSize.peek();
@@ -122,7 +149,14 @@ export class AppStore {
         bumpView();
       },
     }, size.preset === 'screen' ? null : [size.w, size.h]);
-    this.navigation = new Navigation(this.engine, canvas);
+    this.navigation = new Navigation(this.engine, canvas, () => this.stylusOnly.peek().on);
+    setupIosUndoBridge();
+    bindIosUndoBridge({
+      canUndo: () => this.canUndo.peek(),
+      canRedo: () => this.canRedo.peek(),
+      undo: () => this.undo(),
+      redo: () => this.redo(),
+    });
     const ctx = { engine: this.engine };
     for (const def of PANEL_TOOLS) this.panelTools.set(def.id, { def, tool: def.create(ctx) });
     this.reference = new ReferenceStore(this.engine);
@@ -131,10 +165,11 @@ export class AppStore {
 
     // mirror state into the engine (paper and reference changes are recorded as undo steps by the actions below)
     effect(() => this.engine.setParams(this.params.value));
-    effect(() => this.engine.setPigment(this.current.value.pigment));
+    effect(() => { this.engine.setPigment(this.current.value.pigment); storedString.set(PIGMENT_KEY, this.current.value.hex); });
     effect(() => this.engine.setBrush(this.brush.value));
     effect(() => { this.engine.setPaper(this.paper.value); storedString.set(PAPER_KEY, this.paper.value.id); });
     effect(() => { this.engine.paperTexture = this.paperLook.value.texture; });
+    effect(() => { this.engine.stylusOnly = this.stylusOnly.value.on; });
     effect(() => { const t = this.tool.value; if (isEngineTool(t)) this.engine.setTool(t); });
     effect(() => { this.engine.interactive = isEngineTool(this.tool.value) && !this.reference.adjusting.value; });
     effect(() => storedString.set(BRUSH_KEY, this.brush.value.id));
@@ -347,17 +382,37 @@ export class AppStore {
     }
   }
 
-  /** First press arms the button ("Sure?"), a second press within 2.5 s clears. */
+  /** Ask before wiping a painted sheet. A blank sheet ignores the request. */
   clear() {
-    clearTimeout(this.confirmTimer);
-    if (!this.confirmClear.peek()) {
-      this.confirmClear.value = true;
-      this.confirmTimer = window.setTimeout(() => { this.confirmClear.value = false; }, 2500);
-      return;
-    }
+    if (!this.hasPaint.peek()) return;
+    this.confirmClear.value = true;
+  }
+
+  cancelClear() { this.confirmClear.value = false; }
+
+  confirmClearNow() {
+    if (!this.hasPaint.peek()) { this.confirmClear.value = false; return; }
     this.engine.clear();
     this.reference.syncRect();
+    this.hasPaint.value = false;
     this.confirmClear.value = false;
+    resetIosUndoBridge();
+    this.lastHistoryIndex = 0;
+  }
+
+  setStylusOnly(on: boolean) { this.stylusOnly.value = { on }; }
+
+  private syncUndoBridge(index: number, length: number) {
+    if (index > this.lastHistoryIndex) {
+      for (let i = this.lastHistoryIndex; i < index; i++) recordBridgeUndoStep();
+    } else if (index < this.lastHistoryIndex) {
+      syncBridgeAfterAppUndo();
+    } else if (length === 0 && index === 0) {
+      resetIosUndoBridge();
+    } else {
+      syncBridgeAfterAppRedo();
+    }
+    this.lastHistoryIndex = index;
   }
 
   /**
@@ -389,6 +444,7 @@ export class AppStore {
 
   /** Escape: the most transient thing goes first. */
   escape() {
+    if (this.confirmClear.peek()) { this.cancelClear(); return; }
     if (this.dropped.peek()) { this.closeDrop(); return; }
     if (this.reference.askFill.peek()) { this.reference.useForFill(false); return; }
     if (this.reference.stopAdjust()) return;

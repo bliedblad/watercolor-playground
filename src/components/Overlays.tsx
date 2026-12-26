@@ -41,6 +41,25 @@ export function DropChoice() {
   );
 }
 
+/** Asks before wiping a painted sheet. Confirming clears the canvas and undo history. */
+export function ClearConfirm() {
+  const app = useApp();
+  const open = app.confirmClear.value;
+  return (
+    <div class="confirm-backdrop" hidden={!open} data-confirm-modal="" role="presentation"
+      onClick={e => { if (e.target === e.currentTarget) app.cancelClear(); }}>
+      <div class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="clear-title" aria-describedby="clear-body">
+        <h2 id="clear-title">Are you sure?</h2>
+        <p id="clear-body">This will clear the canvas and reset undo history.</p>
+        <div class="confirm-actions">
+          <button type="button" class="confirm-cancel" onClick={() => app.cancelClear()}>Cancel</button>
+          <button type="button" class="confirm-ok" onClick={() => app.confirmClearNow()}>Clear</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** After a reference is imported: should the Fill tool trace it? */
 export function FillChoice() {
   const ref = useApp().reference;

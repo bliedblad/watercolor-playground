@@ -15,6 +15,7 @@ export function Paper({ app, onReady, onError }: { app: AppStore | null; onReady
     try {
       store.current = new AppStore(canvas.current!, cursor.current!);
       onReady(store.current);
+      window.watercolorLaunch?.ready();
     } catch (e) { onError(e); }
     return () => { store.current?.destroy(); store.current = null; };
   }, []);
@@ -28,6 +29,8 @@ export function Paper({ app, onReady, onError }: { app: AppStore | null; onReady
       onPointerDown={e => {
         const a = store.current;
         if (!a) return;
+        // Stylus-only ignores finger contacts on the glass. Mouse, pen, and hand tracking still reach the tools.
+        if (a.stylusOnly.peek().on && e.pointerType === 'touch') return;
         a.hintGone.value = true;
         // painting dismisses the library so it never covers the work for long
         a.toggleLibrary(false);
