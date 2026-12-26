@@ -3,7 +3,7 @@ import { ActionBar } from '../components/ActionBar';
 import { BrushLibrary } from '../components/BrushLibrary';
 import { HandOverlay } from '../components/HandOverlay';
 import { HistoryPanel } from '../components/HistoryPanel';
-import { DropChoice, FillChoice, Ghost, Toast } from '../components/Overlays';
+import { ClearConfirm, DropChoice, FillChoice, Ghost, Toast } from '../components/Overlays';
 import { Palette } from '../components/Palette';
 import { Paper } from '../components/Paper';
 import { PaperPanel } from '../components/PaperPanel';
@@ -44,6 +44,7 @@ function Chrome() {
     <DropChoice />
     <FillChoice />
     <HandOverlay />
+    <ClearConfirm />
   </>;
 }
 
@@ -53,7 +54,12 @@ export function App() {
 
   useEffect(() => {
     if (app && import.meta.env.DEV) (window as unknown as { app: AppStore; engine: unknown }).app = app, (window as unknown as { engine: unknown }).engine = app.engine;
+    if (app) window.watercolorLaunch?.ready();
   }, [app]);
+
+  useEffect(() => {
+    if (error) window.watercolorLaunch?.fail(error);
+  }, [error]);
 
   if (error) return <div class="error"><p>{error}</p><p class="sub">A browser with WebGL2 is required.</p></div>;
 

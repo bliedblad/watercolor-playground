@@ -25,7 +25,7 @@ export class Navigation {
   private touchNav: { x: number; y: number; d: number } | null = null;
   private gestureScale = 1;
 
-  constructor(private engine: WatercolorEngine, private canvas: HTMLCanvasElement) {
+  constructor(private engine: WatercolorEngine, private canvas: HTMLCanvasElement, private stylusOnly: () => boolean = () => false) {
     const on = (el: EventTarget, type: string, fn: (e: never) => void, opts?: AddEventListenerOptions) => {
       el.addEventListener(type, fn as EventListener, opts);
       this.disposers.push(() => el.removeEventListener(type, fn as EventListener, opts));
@@ -99,8 +99,8 @@ export class Navigation {
     if (e.target !== this.canvas) return;
     if (e.pointerType === 'touch') {
       this.touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (this.touches.size >= 2) {
-        // a second finger: the first one's dab is taken back and both fingers navigate
+      if (this.touches.size >= 2 || this.stylusOnly()) {
+        // a second finger, or any finger in stylus-only mode: navigate instead of painting
         e.stopPropagation();
         if (!this.touchNav) this.engine.abortStroke();
         this.touchNav = this.measure();

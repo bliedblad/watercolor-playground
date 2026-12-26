@@ -190,6 +190,39 @@ button { font: inherit; color: inherit; }
 .fill-choice button span { display: inline; }
 
 .settings .reset { align-self: flex-end; padding: 4px 6px; font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; }
+.settings-version {
+  margin: 4px 0 0;
+  padding: 8px 2px 2px;
+  border-top: 1px solid var(--line);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--ink-faint);
+  text-align: center;
+}
+
+.confirm-backdrop {
+  position: fixed; inset: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+  background: rgba(42, 42, 51, 0.28);
+}
+.confirm-dialog {
+  width: min(360px, 100%);
+  padding: 20px 20px 16px;
+  border-radius: 16px;
+  background: #f6f3ec;
+  border: 1px solid var(--line);
+  box-shadow: 0 16px 40px rgba(40, 35, 25, 0.16);
+  color: var(--ink);
+}
+.confirm-dialog h2 { margin: 0 0 8px; font-size: 18px; font-weight: 600; }
+.confirm-dialog p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink-soft); }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.confirm-dialog button {
+  font: inherit; cursor: pointer; border: 0; border-radius: 999px;
+  padding: 8px 14px; background: rgba(42, 42, 51, 0.08); color: var(--ink);
+}
+.confirm-dialog .confirm-ok { background: rgba(42, 42, 51, 0.86); color: #f6f3ec; }
 
 input[type="range"] {
   -webkit-appearance: none; appearance: none;

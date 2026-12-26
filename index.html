@@ -5,13 +5,202 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Watercolor" />
+    <meta name="watercolor-app-version" content="__WATERCOLOR_APP_VERSION__" />
+    <meta name="watercolor-build-version" content="__WATERCOLOR_BUILD_VERSION__" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2713%27 fill=%27%232338a8%27 opacity=%27.8%27/%3E%3C/svg%3E" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+    <link rel="manifest" href="./manifest.webmanifest">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="theme-color" content="#e9e5dc" />
     <title>Watercolor</title>
+    <style>
+      html, body { background: #e9e5dc; }
+      #watercolor_loading {
+        position: fixed; inset: 0; z-index: 100;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 18px; padding: 32px 24px; box-sizing: border-box;
+        background: #f6f3ec; color: #2a2a33;
+        font: 14px/1.4 "Avenir Next", "Helvetica Neue", system-ui, sans-serif;
+        transition: opacity 300ms ease;
+      }
+      #watercolor_loading.done { opacity: 0; pointer-events: none; }
+      #watercolor_loading img {
+        width: min(28vmin, 112px); height: auto; border-radius: 24px;
+        background: #e9e5dc;
+        box-shadow: 0 10px 30px rgba(40, 35, 25, .08), 0 0 0 1px rgba(42, 42, 51, .08);
+      }
+      #watercolor_loading h1 {
+        margin: 0; font-weight: 600; font-size: 28px; letter-spacing: .01em;
+      }
+      #watercolor_loading p {
+        margin: 0; min-height: 1.4em; text-align: center; max-width: 90vw;
+        color: rgba(42, 42, 51, .72);
+      }
+      #watercolor_progress {
+        width: min(70vw, 320px); height: 6px; border-radius: 3px;
+        background: rgba(42, 42, 51, .12); overflow: hidden;
+      }
+      #watercolor_progress > div {
+        width: 8%; height: 100%; border-radius: 3px; background: #2338a8;
+        transition: width 80ms linear;
+      }
+      #watercolor_progress[hidden] { display: none; }
+    </style>
   </head>
   <body>
+    <div id="watercolor_loading">
+      <img src="./apple-touch-icon.png" alt="" width="112" height="112">
+      <h1>Watercolor</h1>
+      <div id="watercolor_progress" role="progressbar" aria-label="Loading Watercolor" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8"><div></div></div>
+      <p id="watercolor_progress_text" role="status">Loading version __WATERCOLOR_APP_VERSION__...</p>
+    </div>
+    <script>
+    (function () {
+      var overlay = document.getElementById('watercolor_loading');
+      var bar = document.getElementById('watercolor_progress');
+      var fill = bar && bar.firstElementChild;
+      var text = document.getElementById('watercolor_progress_text');
+      var failed = false;
+      var finished = false;
+      var appReady = false;
+      var fading = false;
+      var updating = false;
+      var loadingLabel = 'Loading version __WATERCOLOR_APP_VERSION__...';
+      var updateLabel = 'Updating Watercolor...';
+      var startedAt = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      var MIN_MS = 1000;
+      var shown = 8;
+      function now() {
+        return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      }
+      function setProgress(pct, label) {
+        if (failed) return;
+        if (finished && !updating) return;
+        shown = pct;
+        if (fill) fill.style.width = pct + '%';
+        if (bar) {
+          bar.hidden = false;
+          bar.setAttribute('aria-valuenow', String(Math.round(pct)));
+        }
+        if (text && label) text.textContent = label;
+      }
+      function ensureOverlay() {
+        overlay = document.getElementById('watercolor_loading');
+        if (overlay) return overlay;
+        overlay = document.createElement('div');
+        overlay.id = 'watercolor_loading';
+        overlay.innerHTML = '<img src="./apple-touch-icon.png" alt="" width="112" height="112"><h1>Watercolor</h1><div id="watercolor_progress" role="progressbar" aria-label="Updating Watercolor" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8"><div></div></div><p id="watercolor_progress_text" role="status">Updating Watercolor...</p>';
+        document.body.appendChild(overlay);
+        bar = document.getElementById('watercolor_progress');
+        fill = bar && bar.firstElementChild;
+        text = document.getElementById('watercolor_progress_text');
+        return overlay;
+      }
+      function showUpdating(label) {
+        updating = true;
+        finished = false;
+        fading = false;
+        failed = false;
+        if (label) updateLabel = label;
+        ensureOverlay();
+        overlay.hidden = false;
+        overlay.classList.remove('done');
+        overlay.style.display = 'flex';
+        overlay.style.opacity = '1';
+        overlay.style.pointerEvents = 'auto';
+        if (bar) bar.setAttribute('aria-label', 'Updating Watercolor');
+        setProgress(Math.max(shown, 18), updateLabel);
+      }
+      function hideOverlay() {
+        if (!overlay) return;
+        overlay.classList.add('done');
+        var remove = function () {
+          if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
+          overlay = null;
+        };
+        overlay.addEventListener('transitionend', remove);
+        setTimeout(remove, 320);
+      }
+      function fail(err) {
+        if (finished || !overlay || !overlay.isConnected) return;
+        failed = true;
+        if (bar) bar.hidden = true;
+        var why = String(err && err.message ? err.message : err || 'Unexpected error').replace(/\.+$/, '');
+        if (text) text.textContent = 'Watercolor failed to start: ' + why + '. Reload the page to try again.';
+      }
+      function dismiss() {
+        if (!overlay || finished || updating) return;
+        finished = true;
+        hideOverlay();
+      }
+      function stage(elapsed) {
+        if (updating) return { pct: Math.max(shown, 18), label: updateLabel };
+        if (appReady && elapsed >= MIN_MS) return { pct: 100, label: loadingLabel };
+        var t = Math.min(1, elapsed / MIN_MS);
+        return { pct: 8 + t * (appReady ? 92 : 84), label: loadingLabel };
+      }
+      function tick() {
+        if (failed || fading) return;
+        if (finished && !updating) return;
+        var elapsed = now() - startedAt;
+        var next = stage(elapsed);
+        var eased = shown + (next.pct - shown) * 0.22;
+        if (Math.abs(next.pct - eased) < 0.35) eased = next.pct;
+        setProgress(eased, next.label);
+        if (updating) {
+          if (typeof requestAnimationFrame === 'function') requestAnimationFrame(tick);
+          else setTimeout(tick, 32);
+          return;
+        }
+        if (appReady && elapsed >= MIN_MS) {
+          fading = true;
+          setProgress(100, loadingLabel);
+          setTimeout(dismiss, 160);
+          return;
+        }
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(tick);
+        else setTimeout(tick, 32);
+        setTimeout(tick, 50);
+      }
+      window.watercolorLaunch = {
+        assets: function () {},
+        ready: function () { appReady = true; },
+        fail: fail,
+        updating: showUpdating,
+        updateProgress: function (pct, label) {
+          if (label) updateLabel = label;
+          if (!updating) showUpdating(updateLabel);
+          setProgress(pct, label || updateLabel);
+        },
+        updateFailed: function () {
+          updating = false;
+          if (appReady) {
+            finished = false;
+            dismiss();
+          }
+        }
+      };
+      setProgress(8, loadingLabel);
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(tick);
+      else setTimeout(tick, 32);
+      setTimeout(tick, 50);
+      setInterval(function () {
+        if (document.querySelector('canvas.paper') && document.querySelector('.actions')) {
+          appReady = true;
+          if (!updating && now() - startedAt >= MIN_MS) dismiss();
+        }
+      }, 100);
+      addEventListener('error', function (e) {
+        if (e.target && (e.target.tagName === 'SCRIPT' || e.target.tagName === 'LINK')) {
+          fail('A required file did not load');
+          return;
+        }
+        if (e.error || e.message) fail(e.error || e.message);
+      }, true);
+      addEventListener('unhandledrejection', function (e) { fail(e.reason); });
+    })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

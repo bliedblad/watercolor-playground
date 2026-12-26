@@ -32,6 +32,8 @@ export interface EngineCallbacks {
   onStrokeTool?(tool: Tool | null): void;
   /** The view was zoomed or panned (`zoom` 1 = one document texel per CSS pixel). */
   onViewChange?(zoom: number, docSize: [number, number]): void;
+  /** The sheet went from blank to painted, or back to blank. */
+  onPaintChange?(hasPaint: boolean): void;
 }
 
 export type ExportFormat = 'png' | 'jpeg' | 'webp';
@@ -97,6 +99,7 @@ const SCRIPT_POINTER = -1;
 
 interface StepMeta {
   wetAgo: number; wetPeak: number; active: Rect | null; painted: Rect | null;
+  everPainted: Rect | null;
   doc: DocState;
   /** Boundary (resize) steps: the whole sheet as it was, and where its paper sat. */
   whole?: WholeDoc; paperOrigin?: [number, number];
@@ -152,6 +155,11 @@ export class WatercolorEngine {
   brush: Brush = buildBrush(BRUSH_PRESETS[0]);
   /** Once an Apple Pencil / stylus is seen, fingers paint with clear water. */
   fingerIsWater = true;
+  /**
+   * When true, canvas `pointerType === 'touch'` never paints. Apple Pencil (`pen`),
+   * desktop mouse, and camera hand-tracking (`scriptBegin`) are unaffected.
+   */
+  stylusOnly = true;
   /** When false, pointers on the paper are ignored (another tool, e.g. text, is driving it). */
   interactive = true;
   /** Footprint scale of the scripted stroke in progress (see scriptBegin). */
@@ -556,6 +564,7 @@ export class WatercolorEngine {
     this.fitMode = s.view.fitted;
     if (this.fitMode) this.fitZoom(); else this.updateView();
     this.notifyHistory();
+    this.callbacks.onPaintChange?.(this.hasPaint);
     this.callbacks.onDocumentChange?.(this.docState());
     this.schedule();
   }
@@ -731,6 +740,7 @@ export class WatercolorEngine {
    * pressure, so a big brush still writes small letters legibly.
    */
   scriptBegin(tool: Tool, x: number, y: number, pressure: number, step: string | false = 'Stroke', maxRadius?: number): boolean {
+    // Camera hand tracking, text, and shapes enter here. Stylus-only never gates this path.
     if (this.stroke) return false;
     if (step !== false) this.beginStep('script', step);
     this.scriptScale = maxRadius ? Math.min(1, maxRadius / this.radius(tool, 1, 0)) : 1;
@@ -990,26 +1000,24 @@ export class WatercolorEngine {
     this.schedule();
   }
 
-  /** Wipe the paint as one undo step. The sheet (and its grain) stays. */
+  /** Wipe the paint and forget undo / redo. The sheet (and its grain) stays. */
   clear() {
     this.stroke = null;
     this.queue = [];
+    this.dropFill();
     if (!this.everPainted && !this.fill) return;   // already blank
-    this.beginStep('clear', 'Clear');
-    if (this.everPainted) {
-      this.history.protect(0, this.everPainted, this.snapshotLayers());
-      this.history.protect(1, this.everPainted, this.fixed.views);
-    }
     for (const t of this.docTargets()) if (t !== this.paper) this.g.clearTarget(t);
     this.resetPaintState();
+    this.history.reset();
     this.notifyHistory();
+    this.callbacks.onPaintChange?.(false);
     this.schedule();
   }
 
-  /** Take back the stroke in progress as if it never happened (a touch that became a pinch). */
+  /** Take back a pointer stroke as if it never happened (a touch that became a pinch). Scripted strokes from hand tracking, text, or shapes stay. */
   abortStroke() {
     const s = this.stroke;
-    if (!s) return;
+    if (!s || s.pointerId === SCRIPT_POINTER) return;
     this.stroke = null;
     this.queue = [];
     if (s.pointerId !== SCRIPT_POINTER) this.callbacks.onStrokeTool?.(null);
@@ -1064,9 +1072,10 @@ export class WatercolorEngine {
     if (res.rect) {
       this.dirty = union(this.dirty, res.rect);
       this.painted = union(this.painted, res.rect);
-      this.everPainted = union(this.everPainted, res.rect);
     }
+    this.everPainted = meta.everPainted ? { ...meta.everPainted } : null;
     this.applyDocState(meta.doc);
+    this.callbacks.onPaintChange?.(this.hasPaint);
     this.callbacks.onDocumentChange?.(this.docState());
     if (notify) this.notifyHistory();
     this.schedule();
@@ -1078,10 +1087,13 @@ export class WatercolorEngine {
     this.callbacks.onHistoryChange?.(list, index);
   }
 
+  get hasPaint() { return this.everPainted !== null; }
+
   private currentMeta(): StepMeta {
     return {
       wetAgo: performance.now() - this.lastWet, wetPeak: this.wetPeak,
       active: this.active ? { ...this.active } : null, painted: this.painted ? { ...this.painted } : null,
+      everPainted: this.everPainted ? { ...this.everPainted } : null,
       doc: this.docState(),
     };
   }
@@ -1157,6 +1169,8 @@ export class WatercolorEngine {
       e.preventDefault();
       if (!this.interactive || this.nav || e.button === 1) return;
       if (this.stroke) return;                       // one stroke at a time (palm rejection)
+      // Stylus-only blocks accidental finger contacts on the glass only.
+      if (this.stylusOnly && e.pointerType === 'touch') return;
       if (e.pointerType === 'pen') this.pencilSeen = true;
       try { c.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
       let tool = this.tool;
@@ -1515,7 +1529,9 @@ export class WatercolorEngine {
     }
     this.active = next;
     this.painted = union(this.painted, rect);
+    const wasBlank = this.everPainted === null;
     this.everPainted = union(this.everPainted, rect);
+    if (wasBlank && this.everPainted) this.callbacks.onPaintChange?.(true);
     this.dirty = union(this.dirty, rect);
     if (wake) this.minAwakeUntil = Math.max(this.minAwakeUntil, performance.now() + 250);
   }
