@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { useApp } from '../app/context';
 import { ENGINE_TOOLS, PANEL_TOOLS } from '../app/registry';
+import { STROKE_TOOLS, type StrokeTool } from '../app/store';
 import { resizeTick } from '../app/resize';
 import type { Brush } from '../engine/brushes';
 import type { Params } from '../engine/Engine';
@@ -41,7 +42,8 @@ export function ToolFlyout() {
   const shown = app.shownTool.value, tool = app.tool.value;
   const hex = app.previewHex.value;
   const selected = app.brush.value.id;
-  const params = app.params.value;
+  const strokeTool: StrokeTool = (STROKE_TOOLS as readonly string[]).includes(tool) ? tool as StrokeTool : 'brush';
+  const params = app.toolParams.value[strokeTool];
   const file = useRef<HTMLInputElement>(null);
   const root = useRef<HTMLDivElement>(null);
 
@@ -57,7 +59,7 @@ export function ToolFlyout() {
     return () => window.removeEventListener('pointerdown', away);
   }, [open, app]);
 
-  const set = (p: Partial<Params>) => app.setParams(p);
+  const set = (p: Partial<Params>) => app.setToolStroke(p);
 
   return (
     <div ref={root} class="panel tool-flyout" hidden={!open} role="dialog" aria-label="Tools">
