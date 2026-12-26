@@ -292,8 +292,13 @@ export class AppStore {
     this.tool.value = t;
     if (this.isPanelTool(t)) this.panelTools.get(t)!.tool.activate();
     this.applyActiveBrush();
-    // panel tools open their own options; keep the fly-out from covering them
-    if (this.isPanelTool(t) && t !== prev) this.toolFlyoutOpen.value = false;
+    // panel tools keep their options in the fly-out; open it so Text / Shape / Fill stay reachable
+    if (this.isPanelTool(t) && t !== prev) {
+      this.toolFlyoutOpen.value = true;
+      this.themesOpen.value = false;
+      this.zoomOpen.value = false;
+      this.popover.value = null;
+    }
   }
 
   setParams(p: Partial<Params>) {

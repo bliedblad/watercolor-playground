@@ -3,7 +3,6 @@ import { useApp } from '../app/context';
 import type { Tool } from '../engine/Engine';
 import { Seg } from '../ui/Seg';
 import { Row, SliderRows, type SliderSpec } from '../ui/Slider';
-import { ToolPanel } from '../ui/ToolPanel';
 import { ATLAS, FONTS, fontGroups, fontLabel } from './fonts';
 import type { Align } from './layout';
 import type { TextSettings, TextStore } from './TextStore';
@@ -30,19 +29,26 @@ export function TextPanel({ tool }: { tool: TextStore }) {
 
   // focus the field when the tool asks (opened with nothing to write, or tapped with no text)
   const focusRequest = tool.focusRequest.value;
-  useEffect(() => { if (focusRequest) input.current?.focus(); }, [focusRequest]);
-  // keep the chosen font in view
   useEffect(() => {
-    if (open) list.current?.querySelector('.fontrow.on')?.scrollIntoView({ block: open ? 'center' : 'nearest' });
+    if (!focusRequest) return;
+    app.toggleToolFlyout(true);
+    const id = requestAnimationFrame(() => input.current?.focus());
+    return () => cancelAnimationFrame(id);
+  }, [focusRequest, app]);
+  // keep the chosen font in view, scrolling only the font list so the fly-out stays put
+  useEffect(() => {
+    if (!open) return;
+    const box = list.current;
+    const row = box?.querySelector('.fontrow.on') as HTMLElement | null;
+    if (!box || !row) return;
+    const boxRect = box.getBoundingClientRect(), rowRect = row.getBoundingClientRect();
+    box.scrollTop += (rowRect.top + rowRect.bottom) / 2 - (boxRect.top + boxRect.bottom) / 2;
   }, [open, s.font]);
 
   const stopKeys = (e: KeyboardEvent) => { if (e.key === 'Enter') input.current?.blur(); e.stopPropagation(); };
 
   return (
-    <ToolPanel title="Text" open={open} status={tool.status.value} busy={tool.writing.value}
-      sub="Tap the paper to write there. Each letter is drawn stroke by stroke with the current brush and pigment."
-      onStop={() => tool.stop()} onClose={() => app.setTool('brush')}
-      foot={<a class="credit" target="_blank" rel="noopener" href={FONTS[s.font].source} title="Font source">{fontLabel(s.font)} ↗</a>}>
+    <div class="panel-tool-body">
       <input ref={input} class="text-input" type="text" placeholder="Write something…" maxLength={160} spellcheck={false}
         autocomplete="off" aria-label="Text to write" value={s.text}
         onInput={e => tool.set({ text: (e.currentTarget as HTMLInputElement).value })} onKeyDown={stopKeys} />
@@ -66,6 +72,7 @@ export function TextPanel({ tool }: { tool: TextStore }) {
         <Row label="Anchor"><Seg options={ALIGNS} value={s.align} onChange={align => tool.set({ align })} /></Row>
         <SliderRows spec={SLIDERS} settings={s} onChange={p => tool.set(p)} />
       </div>
-    </ToolPanel>
+      <a class="credit" target="_blank" rel="noopener" href={FONTS[s.font].source} title="Font source">{fontLabel(s.font)} ↗</a>
+    </div>
   );
 }
