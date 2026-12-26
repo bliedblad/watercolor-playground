@@ -1,7 +1,6 @@
 import { useApp } from '../app/context';
 import { Seg } from '../ui/Seg';
 import { Row, SliderRows, type SliderSpec } from '../ui/Slider';
-import { ToolPanel } from '../ui/ToolPanel';
 import type { FillSettings, FillStore } from './FillStore';
 
 const SLIDERS: SliderSpec<FillSettings>[] = [
@@ -24,14 +23,12 @@ export function FillPanel({ tool }: { tool: FillStore }) {
   const s = tool.settings.value;
   const ref = app.reference;
   return (
-    <ToolPanel title="Fill" class="fill" open={tool.active.value} status={tool.status.value} busy={tool.progress.value !== null}
-      sub="Tap an area of the paper; a wash of the current pigment spreads out from the tap until it meets a different colour."
-      onStop={() => tool.stop()} onClose={() => app.setTool('brush')}>
+    <div class="panel-tool-body fill">
       <div class="tool-rows">
         <Row label="Fill with"><Seg options={MODES} value={s.mode} onChange={mode => tool.set({ mode })} /></Row>
         {ref.has.value && <Row label="Areas from"><Seg options={SOURCES} value={ref.forFill.value} onChange={on => ref.useForFill(on)} /></Row>}
         <SliderRows spec={SLIDERS} settings={s} onChange={p => tool.set(p)} />
       </div>
-    </ToolPanel>
+    </div>
   );
 }

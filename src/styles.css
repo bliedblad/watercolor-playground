@@ -86,7 +86,29 @@ button { font: inherit; color: inherit; }
   background: var(--paper);
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
+.flyout-tools { flex: none; }
+.flyout-scroll {
+  display: flex; flex-direction: column; gap: 8px;
+  flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto;
+  overscroll-behavior: contain; scrollbar-width: thin;
+  scrollbar-color: rgba(138, 115, 80, 0.55) rgba(138, 115, 80, 0.12);
+}
+.flyout-scroll > * { flex: 0 0 auto; }
 .flyout-section { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.panel-tool-body { display: flex; flex-direction: column; gap: 10px; min-width: 0; flex: 0 0 auto; }
+.panel-tool-body .credit { align-self: flex-end; font-size: 10px; color: var(--ink-faint); text-decoration: none; white-space: nowrap; }
+.panel-tool-body .credit:hover { color: var(--ink); }
+.tool-flyout .tool-foot { flex: none; padding: 2px 2px 0; }
+.tool-stop-pill {
+  position: fixed; z-index: 10;
+  left: calc(16px + env(safe-area-inset-left));
+  bottom: calc(var(--footer-clear) + 12px);
+  display: flex; flex-direction: row; align-items: center; gap: 5px;
+  padding: 7px 12px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--paper); color: #a0281c;
+  box-shadow: 0 6px 18px rgba(40, 35, 25, 0.12); cursor: pointer;
+}
+.tool-stop-pill span { font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; }
 .flyout-label {
   font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); padding: 0 2px;
 }
@@ -408,6 +430,7 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border-radius
     left: var(--m-gap); right: var(--m-gap); width: auto;
     max-height: min(52vh, calc(100dvh - var(--footer-clear) - 80px));
   }
+  .tool-stop-pill { left: var(--m-gap); }
   .panel-head .sub { display: none; }
   .brush .stroke { width: 100%; height: 40px; }
   .panel .import span { display: inline; }
@@ -432,19 +455,7 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border-radius
 }
 .ghost path { fill: none; stroke: rgba(42, 42, 51, 0.45); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 3 3; }
 
-.tool-panel {
-  left: calc(14px + env(safe-area-inset-left));
-  top: auto; bottom: calc(var(--footer-clear) + 12px); transform: none;
-  width: 316px; max-height: calc(100dvh - var(--footer-clear) - 100px);
-  display: flex; flex-direction: column;
-  z-index: 7;
-}
-.tool-body { display: flex; flex-direction: column; gap: 10px; padding: 10px 12px 8px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .panel-head .head-actions { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 2px; }
-.panel button.fold { display: none; }
-.panel button.fold svg { transform: rotate(90deg); transition: transform 0.15s; }
-.panel button.fold.folded svg { transform: rotate(-90deg); }
-.tool-panel.folded .tool-body { display: none; }
 .text-input {
   width: 100%; font: 15px/1.3 "Avenir Next", "Helvetica Neue", system-ui, sans-serif; color: var(--ink);
   padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line);
@@ -486,21 +497,12 @@ input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border-radius
 .tool-foot .credit:hover { color: var(--ink); }
 
 @media (max-width: 640px) {
-  .tool-panel {
-    left: var(--m-gap); right: var(--m-gap); top: auto; transform: none; width: auto;
-    bottom: calc(var(--footer-clear) + 8px); max-height: min(46vh, calc(100dvh - var(--footer-clear) - 80px));
-  }
-  .tool-panel .panel-head .sub { display: none; }
-  .tool-panel .panel-head { padding-top: 8px; padding-bottom: 6px; align-items: center; }
-  .tool-panel .panel-head > span:first-child { align-self: center; }
-  .panel button.fold { display: flex; }
-  .tool-panel.folded .panel-head { border-bottom: 0; }
   .tool-foot { font-size: 11px; color: var(--ink); padding-top: 2px; }
   .panel .stop span { display: inline; }
   .fontlist { max-height: 138px; }
   .fontrow { padding: 3px 6px; }
-  .tool-foot .credit { display: none; }
 }
+
 
 /* paper picker */
 .popover.paper-panel { width: 286px; max-height: calc(100dvh - 84px - env(safe-area-inset-top) - var(--footer-clear) - 58px); overflow-y: auto; }
@@ -598,7 +600,6 @@ body.space-pan .cursor, body.panning .cursor { opacity: 0 !important; }
 
 @media (min-width: 641px) and (max-height: 560px) {
   .actions button span, .panel-head .sub { display: none; }
-  .tool-panel { max-height: calc(100dvh - var(--footer-clear) - 20px); }
 }
 
 /* hand painting: the hand cursor, its dwell ring, the hovered control and the camera picture */

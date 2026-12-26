@@ -34,7 +34,6 @@ function Chrome() {
     <ExportPanel />
     <Palette />
     <ZoomControl />
-    {[...app.panelTools.values()].map(({ def, tool }) => <def.Panel key={def.id} tool={tool} />)}
     <RefFrame />
     <Ghost />
     <DropChoice />

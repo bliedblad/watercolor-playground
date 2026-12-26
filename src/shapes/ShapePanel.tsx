@@ -4,7 +4,6 @@ import type { Tool } from '../engine/Engine';
 import { Icon } from '../ui/Icon';
 import { Seg } from '../ui/Seg';
 import { Row, SliderRows, type SliderSpec } from '../ui/Slider';
-import { ToolPanel } from '../ui/ToolPanel';
 import { hasRotation, hasSides, SHAPES, type ShapeKind } from './shapes';
 import type { ShapeSettings, ShapeStore } from './ShapeStore';
 
@@ -40,7 +39,12 @@ export function ShapePanel({ tool }: { tool: ShapeStore }) {
   const file = useRef<HTMLInputElement>(null);
 
   const pickRequest = tool.pickRequest.value;
-  useEffect(() => { if (pickRequest) file.current?.click(); }, [pickRequest]);
+  useEffect(() => {
+    if (!pickRequest) return;
+    app.toggleToolFlyout(true);
+    const id = requestAnimationFrame(() => file.current?.click());
+    return () => cancelAnimationFrame(id);
+  }, [pickRequest, app]);
 
   const pick = (kind: ShapeKind) => {
     tool.set({ kind });
@@ -48,9 +52,7 @@ export function ShapePanel({ tool }: { tool: ShapeStore }) {
   };
 
   return (
-    <ToolPanel title="Shapes" class="shape" open={tool.active.value} status={tool.status.value} busy={tool.drawing.value}
-      sub="Drag a box on the paper; when you let go the outline is drawn stroke by stroke with the current brush and pigment."
-      onStop={() => tool.stop()} onClose={() => app.setTool('brush')}>
+    <div class="panel-tool-body shape">
       <div class="shapes" role="radiogroup" aria-label="Shape">
         {SHAPES.map(k => (
           <button key={k.id} role="radio" class={k.id === s.kind ? 'on' : ''} aria-checked={k.id === s.kind} title={k.hint} onClick={() => pick(k.id)}>
@@ -78,6 +80,6 @@ export function ShapePanel({ tool }: { tool: ShapeStore }) {
         el.value = '';
         if (f) void tool.loadSvg(f);
       }} />
-    </ToolPanel>
+    </div>
   );
 }

@@ -2,10 +2,10 @@ import type { ReadonlySignal } from '@preact/signals';
 import type { JSX } from 'preact';
 import type { WatercolorEngine } from '../engine/Engine';
 
-// Panel tools (text, shape, fill, ...) have their own panel and drive the engine
-// themselves while active. Each is a store class implementing PanelTool, plus a
-// panel component; `app/registry.ts` lists them. Adding a tool is one folder and
-// one registry entry.
+// Panel tools (text, shape, fill, ...) drive the engine themselves while active.
+// Each is a store class implementing PanelTool, plus an options component rendered
+// inside the tool fly-out; `app/registry.ts` lists them. Adding a tool is one folder
+// and one registry entry.
 
 /** Pointer events on the paper, forwarded to the active panel tool by <Paper/>. `uv` is document space. */
 export interface PaperGesture {
@@ -22,6 +22,8 @@ export interface PanelTool {
   readonly active: ReadonlySignal<boolean>;
   /** Drawing / filling in progress. */
   readonly busy: ReadonlySignal<boolean>;
+  /** Short status line shown in the tool fly-out. */
+  readonly status: ReadonlySignal<string>;
   activate(): void;
   deactivate(): void;
   /** Stop whatever is in progress. Returns whether anything was stopped. */
@@ -39,6 +41,8 @@ export interface PanelToolDef<T extends PanelTool = PanelTool> {
   /** Keyboard shortcut (single letter). */
   key: string;
   hint: string;
+  /** One-line description shown under the tool picker. */
+  sub: string;
   /** Icon name (see ui/Icon.tsx). */
   icon: string;
   create(ctx: ToolContext): T;
