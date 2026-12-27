@@ -26,6 +26,9 @@ export class LineArtStore {
   readonly rect = signal<RefRect>({ x: 0, y: 0, w: 1, h: 1 });
   /** Document state when the current move / scale / opacity gesture began. */
   private before: DocState | null = null;
+  /** When placement is linked, keep the reference rectangle in step with this one. */
+  private linkedPartner: (() => { has: { peek(): boolean }; rect: { peek(): RefRect; value: RefRect } } | null) | null = null;
+  private isLinked: (() => boolean) | null = null;
 
   constructor(readonly engine: WatercolorEngine) {
     effect(() => {
@@ -34,12 +37,38 @@ export class LineArtStore {
       engine.lineArtVisible = visible;
       engine.lineArtBlend = blend;
     });
-    effect(() => { engine.lineArtRect = this.rect.value; });
+    effect(() => {
+      const r = this.rect.value;
+      engine.lineArtRect = r;
+      const partner = this.linkedPartner?.();
+      if (!this.isLinked?.() || !partner?.has.peek()) return;
+      engine.referenceRect = r;
+      const p = partner.rect.peek();
+      if (p.x !== r.x || p.y !== r.y || p.w !== r.w || p.h !== r.h) partner.rect.value = { ...r };
+    });
   }
 
   get visible() { return this.stored.value.visible; }
   get opacity() { return this.stored.value.opacity; }
   get blend() { return this.stored.value.blend; }
+
+  bindPlacement(isLinked: () => boolean, partner: () => { has: { peek(): boolean }; rect: { peek(): RefRect; value: RefRect } } | null) {
+    this.isLinked = isLinked;
+    this.linkedPartner = partner;
+  }
+
+  fit() {
+    if (!this.has.peek()) return;
+    const before = this.engine.documentState;
+    this.engine.fitLineArt();
+    this.syncRect();
+    const partner = this.linkedPartner?.();
+    if (this.isLinked?.() && partner?.has.peek()) {
+      this.engine.referenceRect = { ...this.engine.lineArtRect };
+      partner.rect.value = { ...this.engine.lineArtRect };
+    }
+    this.engine.recordChange('lineart', 'Line art fitted', before);
+  }
 
   /** Opacity slider: `input` while dragging, `commit` when let go (one undo step per drag). */
   setOpacity(v: number, phase: 'input' | 'commit' = 'input') {

@@ -22,8 +22,24 @@ export function ReferencePanel() {
           { id: 'lineart', label: 'Line Art', title: 'Ink lines that stay on top of the paint and export with the artwork' },
         ]}
       />
+      <button class="import gallery-entry" onClick={() => void app.curatedGallery.show()}>
+        <Icon name="library" size={16} /><span>Browse Gallery…</span>
+      </button>
       {tab === 'lineart' ? <LineArtTab /> : <ReferenceTab />}
     </Panel>
+  );
+}
+
+function PlacementLinkRow() {
+  const app = useApp();
+  const both = app.reference.has.value && app.lineArt.has.value;
+  if (!both) return null;
+  const on = app.placementLinked.value;
+  return (
+    <div class="seg">
+      <button class={on ? 'on' : ''} title="Move, scale and fit Reference and Line Art together"
+        onClick={() => app.setPlacementLinked(!on)}>{on ? 'Linked' : 'Link placement'}</button>
+    </div>
   );
 }
 
@@ -47,6 +63,7 @@ function ReferenceTab() {
     <div class="seg">
       {seg('Trace for fill', 'The Fill tool finds its areas on this image instead of on the paint', has && ref.forFill.value, () => ref.useForFill(!ref.forFill.value))}
     </div>
+    <PlacementLinkRow />
     <input ref={file} type="file" accept={IMAGE_ACCEPT} hidden onChange={e => {
       const el = e.currentTarget as HTMLInputElement, f = el.files?.[0];
       el.value = '';
@@ -80,8 +97,10 @@ function LineArtTab() {
       <div class="seg">
         {seg(line.visible ? 'Hide' : 'Show', 'Show or hide the line art', line.visible, () => line.setVisible(!line.visible))}
         {seg('Move', 'Drag to move, drag a corner or pinch to scale', line.adjusting.value, () => { app.reference.stopAdjust(); line.setAdjust(!line.adjusting.value); })}
+        {seg('Fit', 'Fit to the paper', false, () => line.fit())}
         {seg('Remove', 'Remove the line art', false, () => line.remove())}
       </div>
+      <PlacementLinkRow />
     </>}
     <input ref={file} type="file" accept={LINE_ART_ACCEPT} hidden onChange={e => {
       const el = e.currentTarget as HTMLInputElement, f = el.files?.[0];

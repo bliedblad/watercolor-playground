@@ -948,6 +948,9 @@ export class WatercolorEngine {
   /** Width / height of the reference image, or 0 without one. */
   get referenceAspect() { return this.ref?.aspect ?? 0; }
 
+  /** Width / height of the line-art image, or 0 without one. */
+  get lineArtAspect() { return this.line?.aspect ?? 0; }
+
   /**
    * Show `img` under the paint (or remove it with null), fitted to the paper, as one
    * undo step. It survives clearing the paper and is never part of an export.

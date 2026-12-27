@@ -25,6 +25,9 @@ export class ReferenceStore {
   readonly askFill = signal(false);
   /** Document state when the current move / scale / opacity gesture began. */
   private before: DocState | null = null;
+  /** When placement is linked, keep the line-art rectangle in step with this one. */
+  private linkedPartner: (() => { has: { peek(): boolean }; rect: { peek(): RefRect; value: RefRect } } | null) | null = null;
+  private isLinked: (() => boolean) | null = null;
 
   constructor(readonly engine: WatercolorEngine) {
     effect(() => {
@@ -32,12 +35,25 @@ export class ReferenceStore {
       engine.referenceOpacity = opacity;
       engine.referenceVisible = visible;
     });
-    effect(() => { engine.referenceRect = this.rect.value; });
+    effect(() => {
+      const r = this.rect.value;
+      engine.referenceRect = r;
+      const partner = this.linkedPartner?.();
+      if (!this.isLinked?.() || !partner?.has.peek()) return;
+      engine.lineArtRect = r;
+      const p = partner.rect.peek();
+      if (p.x !== r.x || p.y !== r.y || p.w !== r.w || p.h !== r.h) partner.rect.value = { ...r };
+    });
     effect(() => { engine.referenceForFill = this.has.value && this.forFill.value; });
   }
 
   get visible() { return this.stored.value.visible; }
   get opacity() { return this.stored.value.opacity; }
+
+  bindPlacement(isLinked: () => boolean, partner: () => { has: { peek(): boolean }; rect: { peek(): RefRect; value: RefRect } } | null) {
+    this.isLinked = isLinked;
+    this.linkedPartner = partner;
+  }
 
   /** Opacity slider: `input` while dragging, `commit` when let go (one undo step per drag). */
   setOpacity(v: number, phase: 'input' | 'commit' = 'input') {
@@ -101,6 +117,11 @@ export class ReferenceStore {
     const before = this.engine.documentState;
     this.engine.fitReference();
     this.syncRect();
+    const partner = this.linkedPartner?.();
+    if (this.isLinked?.() && partner?.has.peek()) {
+      this.engine.lineArtRect = { ...this.engine.referenceRect };
+      partner.rect.value = { ...this.engine.referenceRect };
+    }
     this.engine.recordChange('reference', 'Reference fitted', before);
   }
 
