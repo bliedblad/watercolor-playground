@@ -79,20 +79,35 @@ export class ExportStore {
   /** Share the app URL, or copy it when the share sheet is unavailable. */
   async shareLink() {
     const url = window.location.href;
-    try {
-      if (typeof navigator.share === 'function') {
-        try {
-          await navigator.share({ title: 'Watercolor', url });
-          showToast('Shared link');
-          return;
-        } catch (e) {
-          if (e instanceof Error && e.name === 'AbortError') return;
-        }
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: 'Watercolor', url });
+        showToast('Shared link');
+        return;
+      } catch (e) {
+        if (e instanceof Error && e.name === 'AbortError') return;
       }
+    }
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable');
       await navigator.clipboard.writeText(url);
       showToast('Link copied');
-    } catch (e) {
-      showToast(e instanceof Error ? e.message : 'Could not copy the link');
+    } catch {
+      try {
+        const field = document.createElement('textarea');
+        field.value = url;
+        field.setAttribute('readonly', '');
+        field.style.position = 'fixed';
+        field.style.left = '-9999px';
+        document.body.appendChild(field);
+        field.select();
+        const copied = document.execCommand('copy');
+        field.remove();
+        if (!copied) throw new Error('copy failed');
+        showToast('Link copied');
+      } catch {
+        showToast('Could not copy the link');
+      }
     }
   }
 }
