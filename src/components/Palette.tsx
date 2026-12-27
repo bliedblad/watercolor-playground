@@ -90,6 +90,7 @@ export function Palette() {
               <path d="M11 12.2l6.2 1.8a2 2 0 0 1 1.3 2.5l-.8 2.6a2 2 0 0 1-2.5 1.3L11 19"/>
               <circle cx="7.5" cy="15.8" r="0.9" fill="currentColor" stroke="none"/>
             </svg>
+            <span>Color Theme</span>
           </button>
           <div class="themes-pop" hidden={!themes} role="dialog" aria-label="Color Themes">
             {THEMES.map(t => (
