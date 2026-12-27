@@ -1,0 +1,286 @@
+{
+  "version": 1,
+  "categories": [
+    {
+      "id": "portraits",
+      "label": "Portraits",
+      "children": [
+        {
+          "id": "famous-people",
+          "label": "Famous People",
+          "items": [
+            {
+              "id": "albert-einstein",
+              "title": "Albert Einstein",
+              "categoryPath": [
+                "portraits",
+                "famous-people"
+              ],
+              "width": 914,
+              "height": 1200,
+              "reference": "portraits/famous-people/albert-einstein/reference.jpg",
+              "lineArt": "portraits/famous-people/albert-einstein/lineart.png",
+              "thumbnail": "portraits/famous-people/albert-einstein/thumb.jpg",
+              "artist": "Ferdinand Schmutzer / Adam Cuerden",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Einstein_1921_by_F_Schmutzer_-_restoration.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "landscapes",
+      "label": "Landscapes",
+      "children": [
+        {
+          "id": "mountains-and-lakes",
+          "label": "Mountains & Lakes",
+          "items": []
+        },
+        {
+          "id": "oceans-and-coasts",
+          "label": "Oceans & Coasts",
+          "items": [
+            {
+              "id": "oregon-coast",
+              "title": "Oregon Coast",
+              "categoryPath": [
+                "landscapes",
+                "oceans-and-coasts"
+              ],
+              "width": 1200,
+              "height": 821,
+              "reference": "landscapes/oceans-and-coasts/oregon-coast/reference.jpg",
+              "lineArt": "landscapes/oceans-and-coasts/oregon-coast/lineart.png",
+              "thumbnail": "landscapes/oceans-and-coasts/oregon-coast/thumb.jpg",
+              "artist": "Gentry George, U.S. Fish and Wildlife Service",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_scenic_view_of_the_oregon_coast.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            }
+          ]
+        },
+        {
+          "id": "rolling-hills",
+          "label": "Rolling Hills",
+          "items": [
+            {
+              "id": "tuscan-rolling-hills",
+              "title": "Tuscan Rolling Hills",
+              "categoryPath": [
+                "landscapes",
+                "rolling-hills"
+              ],
+              "width": 1200,
+              "height": 675,
+              "reference": "landscapes/rolling-hills/tuscan-rolling-hills/reference.jpg",
+              "lineArt": "landscapes/rolling-hills/tuscan-rolling-hills/lineart.png",
+              "thumbnail": "landscapes/rolling-hills/tuscan-rolling-hills/thumb.jpg",
+              "artist": "Free-Photos",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tuscany_landscape_view_skyline.jpg",
+              "license": "CC0",
+              "source": "Wikimedia Commons"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "masters",
+      "label": "Masters",
+      "children": [
+        {
+          "id": "monet",
+          "label": "Claude Monet",
+          "items": [
+            {
+              "id": "water-lilies",
+              "title": "Water Lilies (Claude Monet)",
+              "categoryPath": [
+                "masters",
+                "monet"
+              ],
+              "width": 1200,
+              "height": 1153,
+              "reference": "masters/monet/water-lilies/reference.jpg",
+              "lineArt": "masters/monet/water-lilies/lineart.png",
+              "thumbnail": "masters/monet/water-lilies/thumb.jpg",
+              "artist": "Claude Monet",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Water_Lilies_-_1906,_Ryerson.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            }
+          ]
+        },
+        {
+          "id": "rembrandt",
+          "label": "Rembrandt van Rijn",
+          "items": [
+            {
+              "id": "self-portrait",
+              "title": "Self-Portrait (Rembrandt van Rijn)",
+              "categoryPath": [
+                "masters",
+                "rembrandt"
+              ],
+              "width": 926,
+              "height": 1200,
+              "reference": "masters/rembrandt/self-portrait/reference.jpg",
+              "lineArt": "masters/rembrandt/self-portrait/lineart.png",
+              "thumbnail": "masters/rembrandt/self-portrait/thumb.jpg",
+              "artist": "Rembrandt",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rembrandt_van_Rijn_-_Self-Portrait_-_Google_Art_Project.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wonders",
+      "label": "Wonders of the World",
+      "children": [
+        {
+          "id": "natural-wonders",
+          "label": "Natural Wonders",
+          "items": [
+            {
+              "id": "grand-canyon",
+              "title": "Grand Canyon",
+              "categoryPath": [
+                "wonders",
+                "natural-wonders"
+              ],
+              "width": 1200,
+              "height": 900,
+              "reference": "wonders/natural-wonders/grand-canyon/reference.jpg",
+              "lineArt": "wonders/natural-wonders/grand-canyon/lineart.png",
+              "thumbnail": "wonders/natural-wonders/grand-canyon/thumb.jpg",
+              "artist": "Jon Sullivan",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Arizona_grand_canyons.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            }
+          ]
+        },
+        {
+          "id": "ancient-wonders",
+          "label": "Ancient Wonders",
+          "items": [
+            {
+              "id": "pyramids-of-giza",
+              "title": "Pyramids of Giza",
+              "categoryPath": [
+                "wonders",
+                "ancient-wonders"
+              ],
+              "width": 1200,
+              "height": 880,
+              "reference": "wonders/ancient-wonders/pyramids-of-giza/reference.jpg",
+              "lineArt": "wonders/ancient-wonders/pyramids-of-giza/lineart.png",
+              "thumbnail": "wonders/ancient-wonders/pyramids-of-giza/thumb.jpg",
+              "artist": "Eduard Spelterini",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Spelterini_Pyramids.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "everyday-life",
+      "label": "Everyday Life",
+      "children": [
+        {
+          "id": "street-scenes",
+          "label": "Street Scenes",
+          "items": [
+            {
+              "id": "havana-street",
+              "title": "Street Scene in Old Havana",
+              "categoryPath": [
+                "everyday-life",
+                "street-scenes"
+              ],
+              "width": 1200,
+              "height": 658,
+              "reference": "everyday-life/street-scenes/havana-street/reference.jpg",
+              "lineArt": "everyday-life/street-scenes/havana-street/lineart.png",
+              "thumbnail": "everyday-life/street-scenes/havana-street/thumb.jpg",
+              "artist": "Carol M. Highsmith",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Street_scene_with_vintage_car_in_old_Havana,_Cuba_LCCN2010638648.tif",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            }
+          ]
+        },
+        {
+          "id": "still-lifes",
+          "label": "Still Lifes",
+          "items": []
+        }
+      ]
+    },
+    {
+      "id": "wildlife",
+      "label": "Wildlife",
+      "children": [
+        {
+          "id": "birds",
+          "label": "Birds",
+          "items": [
+            {
+              "id": "great-blue-heron",
+              "title": "Great Blue Heron",
+              "categoryPath": [
+                "wildlife",
+                "birds"
+              ],
+              "width": 1200,
+              "height": 800,
+              "reference": "wildlife/birds/great-blue-heron/reference.jpg",
+              "lineArt": "wildlife/birds/great-blue-heron/lineart.png",
+              "thumbnail": "wildlife/birds/great-blue-heron/thumb.jpg",
+              "artist": "USDAgov",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:20190913-FS-PJK-04559_TONED.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            }
+          ]
+        },
+        {
+          "id": "land-mammals",
+          "label": "Land Mammals",
+          "items": []
+        },
+        {
+          "id": "underwater",
+          "label": "Underwater",
+          "items": [
+            {
+              "id": "sea-turtle",
+              "title": "Sea Turtle",
+              "categoryPath": [
+                "wildlife",
+                "underwater"
+              ],
+              "width": 1200,
+              "height": 900,
+              "reference": "wildlife/underwater/sea-turtle/reference.jpg",
+              "lineArt": "wildlife/underwater/sea-turtle/lineart.png",
+              "thumbnail": "wildlife/underwater/sea-turtle/thumb.jpg",
+              "artist": "Randall Ruiz ruizra",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sea_turtle_swimming_(Unsplash).jpg",
+              "license": "CC0",
+              "source": "Wikimedia Commons"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
