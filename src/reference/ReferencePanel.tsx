@@ -14,6 +14,9 @@ export function ReferencePanel() {
   const tab = app.refTab.value;
   return (
     <Panel class="popover reference" open={app.popover.value === 'reference'} role="dialog" label="Reference and line art">
+      <button class="import gallery-entry" onClick={() => void app.curatedGallery.show()}>
+        <Icon name="library" size={16} /><span>Browse Gallery…</span>
+      </button>
       <Seg
         label="Reference or line art"
         value={tab}
@@ -23,9 +26,6 @@ export function ReferencePanel() {
           { id: 'lineart', label: 'Line Art', title: 'Ink lines that stay on top of the paint and export with the artwork' },
         ]}
       />
-      <button class="import gallery-entry" onClick={() => void app.curatedGallery.show()}>
-        <Icon name="library" size={16} /><span>Browse Gallery…</span>
-      </button>
       {tab === 'lineart' ? <LineArtTab /> : <ReferenceTab />}
     </Panel>
   );

@@ -916,6 +916,7 @@ body.space-pan .cursor, body.panning .cursor { opacity: 0 !important; }
   gap: 6px; width: 68px; height: 28px; padding: 3px 8px 3px 4px;
   border-radius: 999px; background: rgba(42, 42, 51, 0.12); color: var(--ink-soft);
   box-shadow: inset 0 0 0 1px rgba(42, 42, 51, 0.08);
+  transition: none;
 }
 .panel button.switch .switch-text {
   flex: 1; font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; text-align: right;
