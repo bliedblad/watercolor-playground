@@ -19,6 +19,7 @@ import type { AppStore } from './store';
 /** Everything but the paper: toolbars, panels and overlays. Rendered once the engine exists. */
 function Chrome() {
   const app = useApp();
+  const popover = app.popover.value;
   useKeyboard(app);
   useEffect(() => {
     const onResize = () => { app.resize(); bumpResize(); };
@@ -27,6 +28,17 @@ function Chrome() {
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, [app]);
+  useEffect(() => {
+    if (popover === null) return;
+    const away = (e: PointerEvent) => {
+      const node = e.target;
+      const el = node instanceof Element ? node : node instanceof Node ? node.parentElement : null;
+      if (el?.closest('.actions, .popover, .settings')) return;
+      app.closePopovers();
+    };
+    window.addEventListener('pointerdown', away);
+    return () => window.removeEventListener('pointerdown', away);
+  }, [app, popover]);
   return <>
     <ActionBar />
     <SettingsPanel />
