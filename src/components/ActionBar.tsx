@@ -21,7 +21,7 @@ export function ActionBar() {
   return (
     <Panel class="actions">
       <div class="actions-zone actions-left">
-        <Action icon="save" label="Save" title="Save image (S saves with the last settings)" popover="save" onClick={() => app.togglePopover('save')} />
+        <Action icon="menu" label="File" title="File: export, share, save or open project" popover="save" onClick={() => app.togglePopover('save')} />
         <Action icon="dry" label="Dry" title="Dry and fix the painting into the paper (D)" onClick={() => app.dry()} />
       </div>
       <div class="actions-zone actions-center">

@@ -22,33 +22,38 @@ export class ProjectStore {
 
   requestOpen() { this.openRequest.value++; }
 
+  /** Serialize the current painting as a `.wcp` blob, including a compact thumbnail. */
+  async serialize(): Promise<{ blob: Blob; thumbnail: Blob | null }> {
+    const { app } = this, { engine } = app;
+    const s = engine.snapshot();
+    const brush = app.brush.peek();
+    const thumbnail = await this.thumbnail().catch(() => null);
+    const data: ProjectData = {
+      header: {
+        app: 'watercolor', version: FORMAT_VERSION, created: new Date().toISOString(),
+        doc: { w: s.whole.w, h: s.whole.h, sizePreset: app.paperSize.peek().preset },
+        paper: s.paper,
+        paint: { rect: s.whole.rect, ...s.wet },
+        reference: s.reference.image
+          ? { rect: s.reference.rect, opacity: s.reference.opacity, visible: s.reference.visible, forFill: app.reference.forFill.peek() }
+          : null,
+        tool: { params: app.params.peek(), hex: app.current.peek().hex, brushId: brush.id },
+        brushes: brush.custom ? [storedTip(brush)] : [],
+        view: s.view,
+        blobs: [],
+      },
+      layers: s.whole.layers,
+      reference: s.reference.image ? await toBlob(s.reference.image) : null,
+      thumbnail,
+    };
+    return { blob: await writeProject(data), thumbnail };
+  }
+
   async save() {
     if (this.busy.peek()) return;
     this.busy.value = 'saving';
     try {
-      const { app } = this, { engine } = app;
-      const s = engine.snapshot();
-      const brush = app.brush.peek();
-      const thumbnail = await this.thumbnail().catch(() => null);
-      const data: ProjectData = {
-        header: {
-          app: 'watercolor', version: FORMAT_VERSION, created: new Date().toISOString(),
-          doc: { w: s.whole.w, h: s.whole.h, sizePreset: app.paperSize.peek().preset },
-          paper: s.paper,
-          paint: { rect: s.whole.rect, ...s.wet },
-          reference: s.reference.image
-            ? { rect: s.reference.rect, opacity: s.reference.opacity, visible: s.reference.visible, forFill: app.reference.forFill.peek() }
-            : null,
-          tool: { params: app.params.peek(), hex: app.current.peek().hex, brushId: brush.id },
-          brushes: brush.custom ? [storedTip(brush)] : [],
-          view: s.view,
-          blobs: [],
-        },
-        layers: s.whole.layers,
-        reference: s.reference.image ? await toBlob(s.reference.image) : null,
-        thumbnail,
-      };
-      const blob = await writeProject(data);
+      const { blob } = await this.serialize();
       downloadBlob(blob, stampedName(PROJECT_EXT));
       showToast(`Saved project · ${formatBytes(blob.size)}`);
     } catch (e) {
@@ -58,14 +63,14 @@ export class ProjectStore {
     }
   }
 
-  async open(file: File): Promise<boolean> {
+  async open(file: File, label = file.name): Promise<boolean> {
     if (this.busy.peek()) return false;
     this.busy.value = 'opening';
     try {
       const data = await readProject(file);
       await this.app.openProject(data);
       this.baseline.value = 'Opened project';
-      showToast(`Opened ${file.name}`);
+      showToast(`Opened ${label}`);
       return true;
     } catch (e) {
       showToast(e instanceof Error ? e.message : 'Could not open that project');

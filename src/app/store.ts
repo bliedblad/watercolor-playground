@@ -4,6 +4,7 @@ import { clampDocSize, DEFAULT_PARAMS, MAX_ZOOM, MIN_ZOOM, WatercolorEngine, typ
 import type { StepInfo } from '../engine/history';
 import { DEFAULT_PAPER, PAPER_SIZES, PAPERS, type PaperPreset } from '../engine/papers';
 import { ExportStore } from '../export/ExportStore';
+import { GalleryStore } from '../export/GalleryStore';
 import type { HandMode } from '../hand/HandMode';
 import { HAND_IDLE, type HandCursor, type HandStatus } from '../hand/types';
 import { customEntry, findPaletteEntry, isThemeId, PALETTE, themeById, type PaletteEntry, type ThemeId } from '../palette';
@@ -199,6 +200,7 @@ export class AppStore {
   readonly panelTools = new Map<string, { def: PanelToolDef; tool: PanelTool }>();
   readonly reference: ReferenceStore;
   readonly exporter: ExportStore;
+  readonly gallery: GalleryStore;
   readonly project: ProjectStore;
   /** The active panel tool, if the current tool is one. */
   readonly activePanelTool = computed(() => this.panelTools.get(this.tool.value)?.tool ?? null);
@@ -240,6 +242,7 @@ export class AppStore {
     this.reference = new ReferenceStore(this.engine);
     this.exporter = new ExportStore(this.engine, () => this.paper.peek().name);
     this.project = new ProjectStore(this);
+    this.gallery = new GalleryStore(this);
     if (!storedString.get(TOOL_PARAMS_KEY)) storedString.set(TOOL_PARAMS_KEY, JSON.stringify(this.toolParams.peek()));
 
     // mirror state into the engine (paper and reference changes are recorded as undo steps by the actions below)
