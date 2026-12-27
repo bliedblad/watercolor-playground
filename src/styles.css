@@ -272,11 +272,13 @@ button { font: inherit; color: inherit; }
   left: auto;
   right: calc(var(--chrome-edge) + env(safe-area-inset-right));
 }
+.popover.reference { width: 300px; }
 .popover.history-panel {
   left: 50%; right: auto; transform: translateX(-50%);
 }
 .popover .panel-head { padding: 0; border-bottom: 0; }
 .popover .import { align-self: flex-start; }
+.popover.reference .note { margin: 0; font-size: 10px; line-height: 1.35; color: var(--ink-faint); }
 .popover .field { display: flex; flex-direction: column; gap: 5px; }
 .popover .field > span { font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); }
 .panel button.primary {
@@ -302,7 +304,7 @@ button { font: inherit; color: inherit; }
 .ref-frame i[data-corner="se"] { right: 0; bottom: 0; cursor: nwse-resize; }
 
 /* asks what a dropped image is for */
-.drop-choice { z-index: 7; display: flex; gap: 4px; padding: 6px; }
+.drop-choice { z-index: 7; display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; max-width: calc(100vw - 16px); }
 .drop-choice button { flex-direction: row; gap: 6px; padding: 8px 12px; }
 .fill-choice {
   z-index: 7; left: 50%; top: calc(var(--header-clear) + 10px); transform: translateX(-50%);

@@ -26,7 +26,7 @@ export const DEFAULT_PARAMS: Params = {
 export interface EngineCallbacks {
   /** The undo history changed: every step (oldest first) and how many of them are applied. */
   onHistoryChange?(steps: StepInfo[], index: number): void;
-  /** Paper or reference state changed from inside the engine (undo, redo, a project opened). */
+  /** Paper, reference or line-art state changed from inside the engine (undo, redo, a project opened). */
   onDocumentChange?(state: DocState): void;
   /** The active tool changed for the current stroke (pencil barrel / eraser). */
   onStrokeTool?(tool: Tool | null): void;
@@ -43,6 +43,8 @@ export interface ExportOptions { format: ExportFormat; background: ExportBackgro
 
 /** Placement of the reference image in document uv (y up): origin and size. */
 export interface RefRect { x: number; y: number; w: number; h: number }
+/** How the line-art overlay is composited onto the painted paper. */
+export type LineArtBlend = 'multiply' | 'normal';
 
 export type LayerId = 'inkA' | 'inkB' | 'fixedA' | 'fixedB' | 'wet';
 
@@ -57,6 +59,7 @@ export interface DocState {
   paperId: string;
   paperStrength: number;
   reference: { image: HTMLCanvasElement | null; rect: RefRect; opacity: number; visible: boolean };
+  lineArt: { image: HTMLCanvasElement | null; rect: RefRect; opacity: number; visible: boolean; blend: LineArtBlend };
 }
 
 /** Everything needed to bring a painting back exactly as it is. */
@@ -65,12 +68,14 @@ export interface DocumentSnapshot {
   paper: { id: string; seed: number; origin: [number, number]; scale: number; strength: number };
   wet: { wetAgo: number; wetPeak: number; active: Rect | null; painted: Rect | null };
   reference: DocState['reference'];
+  lineArt: DocState['lineArt'];
   view: { zoom: number; pan: [number, number]; fitted: boolean };
 }
 
 /** How the display shader composites: on screen (with the reference) or for an export. */
 const MODE = { screen: 0, paper: 1, transparent: 2, white: 3 } as const;
 const MAX_REF_SIDE = 4096;
+const MAX_LINE_ART_SIDE = 4096;
 
 interface Sample { x: number; y: number; p: number; t: number; tx: number; ty: number }
 
@@ -179,6 +184,12 @@ export class WatercolorEngine {
   private refRect: RefRect = { x: 0, y: 0, w: 1, h: 1 };
   private refOpacity = 0.5;
   private refVisible = true;
+  // line art: its own GPU texture, composited on top of the painted paper, never in the sim
+  private line: { tex: WebGLTexture; aspect: number; src: HTMLCanvasElement } | null = null;
+  private lineRect: RefRect = { x: 0, y: 0, w: 1, h: 1 };
+  private lineOpacity = 1;
+  private lineVisible = true;
+  private lineBlend: LineArtBlend = 'multiply';
   private lastDir: [number, number] = [1, 0];      // direction of the last stroke, for the first dab
   private lastAngle = 0;                            // tip angle shown by the hover cursor
 
@@ -403,8 +414,9 @@ export class WatercolorEngine {
   private createDocument([w, h]: [number, number]) {
     const oldAspect = this.aspect;
     [this.dw, this.dh] = clampDocSize(w, h, this.maxSide);
-    // a reference placed on paper of another shape would be stretched; fit it afresh
+    // a reference or line art placed on paper of another shape would be stretched; fit it afresh
     if (this.ref && Math.abs(this.aspect - oldAspect) > 1e-3) this.fitReference();
+    if (this.line && Math.abs(this.aspect - oldAspect) > 1e-3) this.fitLineArt();
     this.g.disposeTargets();
     this.allocateTargets();
     this.allocateHistory();
@@ -536,6 +548,7 @@ export class WatercolorEngine {
       paperId: this.paperPreset.id,
       paperStrength: this.paperStrength,
       reference: { image: this.ref?.src ?? null, rect: { ...this.refRect }, opacity: this.refOpacity, visible: this.refVisible },
+      lineArt: { image: this.line?.src ?? null, rect: { ...this.lineRect }, opacity: this.lineOpacity, visible: this.lineVisible, blend: this.lineBlend },
     };
   }
 
@@ -552,6 +565,12 @@ export class WatercolorEngine {
     this.refRect = { ...r.rect };
     this.refOpacity = r.opacity;
     this.refVisible = r.visible;
+    const l = d.lineArt;
+    if (l.image !== (this.line?.src ?? null)) this.uploadLineArt(l.image);
+    this.lineRect = { ...l.rect };
+    this.lineOpacity = l.opacity;
+    this.lineVisible = l.visible;
+    this.lineBlend = l.blend;
     this.dirtyAll = true;
   }
 
@@ -573,6 +592,7 @@ export class WatercolorEngine {
       paper: { id: this.paperPreset.id, seed: this.paperSeed, origin: [...this.paperOrigin], scale: this.paperScale, strength: this.paperStrength },
       wet: { wetAgo: m.wetAgo, wetPeak: m.wetPeak, active: m.active, painted: m.painted },
       reference: m.doc.reference,
+      lineArt: m.doc.lineArt,
       view: { zoom: this.zoomLevel, pan: [...this.pan], fitted: this.fitMode },
     };
   }
@@ -585,6 +605,7 @@ export class WatercolorEngine {
     this.dropFill();
     this.queue = [];
     if (this.ref) { this.gl.deleteTexture(this.ref.tex); this.ref = null; }
+    if (this.line) { this.gl.deleteTexture(this.line.tex); this.line = null; }
     this.g.disposeTargets();
     this.dw = w; this.dh = h;
     this.allocateTargets();
@@ -610,6 +631,13 @@ export class WatercolorEngine {
     this.refRect = { ...s.reference.rect };
     this.refOpacity = clamp(s.reference.opacity, 0, 1);
     this.refVisible = s.reference.visible;
+
+    const line = s.lineArt ?? { image: null, rect: { x: 0, y: 0, w: 1, h: 1 }, opacity: 1, visible: true, blend: 'multiply' as const };
+    this.uploadLineArt(line.image);
+    this.lineRect = { ...line.rect };
+    this.lineOpacity = clamp(line.opacity, 0, 1);
+    this.lineVisible = line.visible;
+    this.lineBlend = line.blend === 'normal' ? 'normal' : 'multiply';
 
     this.zoomLevel = clamp(s.view.zoom, MIN_ZOOM, MAX_ZOOM);
     this.pan = [...s.view.pan];
@@ -1015,6 +1043,88 @@ export class WatercolorEngine {
   get referenceVisible() { return this.refVisible; }
   set referenceVisible(v: boolean) { if (v !== this.refVisible) { this.refVisible = v; this.redraw(); } }
 
+  /* ----------------------------------------------------------- line art */
+
+  get hasLineArt() { return this.line !== null; }
+
+  /**
+   * Show `img` on top of the painted paper (or remove it with null), fitted to the
+   * sheet, as one undo step. Tools never write this layer. It survives Clear and is
+   * included in exports.
+   */
+  setLineArt(img: ImageBitmap | HTMLCanvasElement | null) {
+    const before = this.docState();
+    let src: HTMLCanvasElement | null = null;
+    if (img) {
+      const max = Math.min(MAX_LINE_ART_SIDE, this.gl.getParameter(this.gl.MAX_TEXTURE_SIZE) as number);
+      const s = Math.min(1, max / Math.max(img.width, img.height));
+      src = document.createElement('canvas');
+      src.width = Math.max(1, Math.round(img.width * s)); src.height = Math.max(1, Math.round(img.height * s));
+      src.getContext('2d')!.drawImage(img, 0, 0, src.width, src.height);
+    }
+    this.uploadLineArt(src);
+    if (src) this.fitLineArt();
+    this.recordChange('lineart', src ? 'Line art added' : 'Line art removed', before);
+    this.redraw();
+  }
+
+  /** The line-art image as the engine keeps it (downscaled), or null. */
+  lineArtImage(): HTMLCanvasElement | null { return this.line?.src ?? null; }
+
+  /** Put `src` on the GPU as the line-art overlay (or drop it with null); placement is left alone. */
+  private uploadLineArt(src: HTMLCanvasElement | null) {
+    const { gl } = this;
+    if (this.line?.src === src) return;
+    if (this.line) { gl.deleteTexture(this.line.tex); this.line = null; }
+    if (!src) return;
+    const tex = gl.createTexture()!;
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, src);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    this.line = { tex, aspect: src.width / src.height, src };
+  }
+
+  /** The line art placed as large as fits, centred on the paper. */
+  fitLineArt() {
+    if (!this.line) return;
+    const k = this.line.aspect / this.aspect;
+    const w = k > 1 ? 1 : k, h = k > 1 ? 1 / k : 1;
+    this.lineArtRect = { x: (1 - w) / 2, y: (1 - h) / 2, w, h };
+  }
+
+  get lineArtRect(): RefRect { return { ...this.lineRect }; }
+  set lineArtRect(r: RefRect) {
+    const c = this.lineRect;
+    if (r.x === c.x && r.y === c.y && r.w === c.w && r.h === c.h) return;
+    this.lineRect = { ...r };
+    this.redraw();
+  }
+
+  get lineArtOpacity() { return this.lineOpacity; }
+  set lineArtOpacity(v: number) {
+    v = clamp(v, 0, 1);
+    if (v === this.lineOpacity) return;
+    this.lineOpacity = v;
+    this.redraw();
+  }
+
+  get lineArtVisible() { return this.lineVisible; }
+  set lineArtVisible(v: boolean) { if (v !== this.lineVisible) { this.lineVisible = v; this.redraw(); } }
+
+  get lineArtBlend() { return this.lineBlend; }
+  set lineArtBlend(v: LineArtBlend) {
+    if (v !== 'multiply' && v !== 'normal') return;
+    if (v === this.lineBlend) return;
+    this.lineBlend = v;
+    this.redraw();
+  }
+
   private redraw() { this.dirtyAll = true; this.schedule(); }
 
   /** Drop the GPU copy of a brush tip (after a custom brush is removed or replaced). */
@@ -1115,7 +1225,7 @@ export class WatercolorEngine {
       this.applyWhole(meta.whole, meta.paperOrigin ?? [0, 0]);
       this.painted = meta.painted ? { ...meta.painted } : null;
     }
-    if (res.info.kind !== 'paper' && res.info.kind !== 'reference') {
+    if (res.info.kind !== 'paper' && res.info.kind !== 'reference' && res.info.kind !== 'lineart') {
       // the restored water keeps drying from where it was when the step began
       this.lastWet = now - meta.wetAgo;
       this.wetPeak = meta.wetPeak;
@@ -1152,7 +1262,8 @@ export class WatercolorEngine {
 
   /**
    * Render the document at full resolution as an image file. The reference image is
-   * never included. JPEG has no alpha, so a transparent JPEG is put on white.
+   * never included. Visible line art is composited on top. JPEG has no alpha, so a
+   * transparent JPEG is put on white.
    */
   async exportImage(o: ExportOptions): Promise<Blob> {
     const { dw, dh } = this;
@@ -1199,6 +1310,8 @@ export class WatercolorEngine {
     this.tipTextures.clear();
     if (this.ref) this.gl.deleteTexture(this.ref.tex);
     this.ref = null;
+    if (this.line) this.gl.deleteTexture(this.line.tex);
+    this.line = null;
     this.g.disposeTargets();
   }
 
@@ -1880,6 +1993,12 @@ export class WatercolorEngine {
     gl.uniform1i(p.u.uRef, g.bindTex(6, ref ? ref.tex : this.paper.tex[0]));
     const r = this.refRect;
     gl.uniform4f(p.u.uRefRect, r.x, r.y, r.w, r.h);
+    const line = !flat && this.lineVisible ? this.line : null;
+    gl.uniform1f(p.u.uLineArtOpacity, line ? this.lineOpacity : 0);
+    gl.uniform1i(p.u.uLineArt, g.bindTex(7, line ? line.tex : this.paper.tex[0]));
+    const lr = this.lineRect;
+    gl.uniform4f(p.u.uLineArtRect, lr.x, lr.y, lr.w, lr.h);
+    gl.uniform1i(p.u.uLineArtMultiply, this.lineBlend === 'multiply' ? 1 : 0);
     // the shadow grows with the sheet on screen, within a range that always reads as paper on a desk
     const shadow = mode === MODE.screen && !target ? clamp(Math.min(view.w, view.h) / this.dpr * 0.05, 14, 48) * this.dpr : 0;
     gl.uniform1f(p.u.uShadow, shadow);

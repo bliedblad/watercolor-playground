@@ -36,6 +36,7 @@ export function DropChoice() {
   return (
     <div ref={el} class="panel drop-choice" hidden={!drop} role="dialog" aria-label="Use the dropped image">
       <button onClick={() => app.resolveDrop('reference')}><Icon name="image" size={16} /><span>Use as reference</span></button>
+      <button onClick={() => app.resolveDrop('lineart')}><Icon name="pen" size={16} /><span>Use as line art</span></button>
       <button onClick={() => app.resolveDrop('brush')}><Icon name="brush" size={16} /><span>Make a brush</span></button>
     </div>
   );

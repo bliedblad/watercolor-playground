@@ -10,6 +10,7 @@ import { HAND_IDLE, type HandCursor, type HandStatus } from '../hand/types';
 import { customEntry, findPaletteEntry, isThemeId, PALETTE, themeById, type PaletteEntry, type ThemeId } from '../palette';
 import { isProjectFile, type ProjectData } from '../project/format';
 import { ProjectStore } from '../project/ProjectStore';
+import { LineArtStore } from '../lineart/LineArtStore';
 import { decodeImage, isRasterFile } from '../reference/decode';
 import { ReferenceStore } from '../reference/ReferenceStore';
 import type { ShapeStore } from '../shapes/ShapeStore';
@@ -199,6 +200,9 @@ export class AppStore {
 
   readonly panelTools = new Map<string, { def: PanelToolDef; tool: PanelTool }>();
   readonly reference: ReferenceStore;
+  readonly lineArt: LineArtStore;
+  /** Which tab of the Ref popover is showing. */
+  readonly refTab = signal<'reference' | 'lineart'>('reference');
   readonly exporter: ExportStore;
   readonly gallery: GalleryStore;
   readonly project: ProjectStore;
@@ -244,6 +248,7 @@ export class AppStore {
     const ctx = { engine: this.engine };
     for (const def of PANEL_TOOLS) this.panelTools.set(def.id, { def, tool: def.create(ctx) });
     this.reference = new ReferenceStore(this.engine);
+    this.lineArt = new LineArtStore(this.engine);
     this.exporter = new ExportStore(this.engine, () => this.paper.peek().name);
     this.project = new ProjectStore(this);
     this.gallery = new GalleryStore(this);
@@ -257,7 +262,7 @@ export class AppStore {
     effect(() => { this.engine.paperTexture = this.paperLook.value.texture; });
     effect(() => { this.engine.stylusOnly = this.stylusOnly.value.on; });
     effect(() => { const t = this.tool.value; if (isEngineTool(t)) this.engine.setTool(t); });
-    effect(() => { this.engine.interactive = isEngineTool(this.tool.value) && !this.reference.adjusting.value; });
+    effect(() => { this.engine.interactive = isEngineTool(this.tool.value) && !this.reference.adjusting.value && !this.lineArt.adjusting.value; });
     effect(() => storedString.set(BRUSH_KEY, this.brush.value.id));
     // Text and Shape inherit the Draw with tool, so switching Brush / Pen / Water must refresh the tip
     effect(() => {
@@ -315,6 +320,7 @@ export class AppStore {
   setTool(t: UiTool) {
     const prev = this.tool.peek();
     this.reference.stopAdjust();
+    this.lineArt.stopAdjust();
     for (const [id, p] of this.panelTools) if (p.tool.active.peek() && id !== t) p.tool.deactivate();
     this.tool.value = t;
     if (this.isPanelTool(t)) this.panelTools.get(t)!.tool.activate();
@@ -387,6 +393,7 @@ export class AppStore {
     if (p.id !== this.paper.peek().id) this.paper.value = p;
     if (this.paperLook.peek().texture !== d.paperStrength) this.paperLook.value = { texture: d.paperStrength };
     this.reference.syncFrom(d.reference);
+    this.lineArt.syncFrom(d.lineArt);
   }
 
   cycleBrush(dir: 1 | -1) {
@@ -441,12 +448,17 @@ export class AppStore {
     return false;
   }
 
-  resolveDrop(as: 'reference' | 'brush') {
+  resolveDrop(as: 'reference' | 'lineart' | 'brush') {
     const d = this.dropped.peek();
     this.dropped.value = null;
     if (!d) return;
-    if (as === 'reference') void this.reference.load(d.file);
-    else void this.importTexture(d.file);
+    if (as === 'reference') {
+      this.refTab.value = 'reference';
+      void this.reference.load(d.file);
+    } else if (as === 'lineart') {
+      this.refTab.value = 'lineart';
+      void this.lineArt.load(d.file);
+    } else void this.importTexture(d.file);
   }
 
   closeDrop() { this.dropped.value = null; }
@@ -461,15 +473,19 @@ export class AppStore {
   async openProject(data: ProjectData): Promise<void> {
     for (const p of this.panelTools.values()) p.tool.stop();
     this.reference.stopAdjust();
+    this.lineArt.stopAdjust();
     const h = data.header;
-    let image: HTMLCanvasElement | null = null;
-    if (data.reference) {
-      const bmp = await decodeImage(data.reference);
-      image = document.createElement('canvas');
+    const canvasFrom = async (blob: Blob | null) => {
+      if (!blob) return null;
+      const bmp = await decodeImage(blob);
+      const image = document.createElement('canvas');
       image.width = bmp.width; image.height = bmp.height;
       image.getContext('2d')!.drawImage(bmp, 0, 0);
       bmp.close();
-    }
+      return image;
+    };
+    const image = await canvasFrom(data.reference);
+    const lineImage = await canvasFrom(data.lineArt);
     const [w, h2] = clampDocSize(h.doc.w, h.doc.h, this.engine.maxSide);
     const snapshot: DocumentSnapshot = {
       whole: { w: h.doc.w, h: h.doc.h, rect: h.paint.rect, layers: data.layers },
@@ -478,6 +494,9 @@ export class AppStore {
       reference: image && h.reference
         ? { image, rect: h.reference.rect, opacity: h.reference.opacity, visible: h.reference.visible }
         : { image: null, rect: { x: 0, y: 0, w: 1, h: 1 }, opacity: this.reference.opacity, visible: this.reference.visible },
+      lineArt: lineImage && h.lineArt
+        ? { image: lineImage, rect: h.lineArt.rect, opacity: h.lineArt.opacity, visible: h.lineArt.visible, blend: h.lineArt.blend === 'normal' ? 'normal' : 'multiply' }
+        : { image: null, rect: { x: 0, y: 0, w: 1, h: 1 }, opacity: this.lineArt.opacity, visible: this.lineArt.visible, blend: this.lineArt.blend },
       view: h.view ?? { zoom: 1, pan: [0, 0], fitted: true },
     };
     this.engine.restore(snapshot);   // throws if the sheet does not fit this GPU
@@ -555,6 +574,7 @@ export class AppStore {
     if (!this.hasPaint.peek()) { this.confirmClear.value = false; return; }
     this.engine.clear();
     this.reference.syncRect();
+    this.lineArt.syncRect();
     this.hasPaint.value = false;
     this.confirmClear.value = false;
     resetIosUndoBridge();
@@ -602,6 +622,7 @@ export class AppStore {
     for (const p of this.panelTools.values()) p.tool.stop();
     this.engine.resizeDocument(w, h);
     this.reference.syncRect();
+    this.lineArt.syncRect();
     this.paperSize.value = { preset: choice.preset, w, h };
   }
 
@@ -648,6 +669,7 @@ export class AppStore {
     if (this.confirmClear.peek()) { this.cancelClear(); return; }
     if (this.dropped.peek()) { this.closeDrop(); return; }
     if (this.reference.askFill.peek()) { this.reference.useForFill(false); return; }
+    if (this.lineArt.stopAdjust()) return;
     if (this.reference.stopAdjust()) return;
     for (const p of this.panelTools.values()) if (p.tool.stop()) return;
     if (this.toolFlyoutOpen.peek() || this.themesOpen.peek() || this.zoomOpen.peek()) { this.closeFlyouts(); return; }
@@ -657,6 +679,7 @@ export class AppStore {
   resize() {
     this.engine.resize();
     this.reference.syncRect();
+    this.lineArt.syncRect();
   }
 
   destroy() { void this.setHandMode(false); this.navigation.destroy(); this.engine.destroy(); }

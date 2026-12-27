@@ -26,7 +26,7 @@ export function ExportPanel() {
   return (
     <Panel class="popover export" open={open} role="dialog" label="File">
       <div class="field export-image"><span>Export image</span>
-        <p class="sub">{`Download or share this artwork. ${w} × ${h} px; reference image is never included.`}</p>
+        <p class="sub">{`Download or share this artwork. ${w} × ${h} px; reference image is never included. Line art is included when it is showing.`}</p>
         <div class="field"><span>Background</span>
           <Seg value={s.background} onChange={background => ex.set({ background })}
             options={BACKGROUNDS.map(b => ({ ...b, disabled: b.id === 'transparent' && s.format === 'jpeg' }))} />
@@ -56,7 +56,7 @@ export function ExportPanel() {
             <Icon name="folder" size={16} /><span>{busy === 'opening' ? 'Opening…' : 'Open project…'}</span>
           </button>
         </div>
-        <p class="note">A project file keeps the wet paint, paper and reference so you can carry on later (⌘S / ⌘O). Undo history is not saved.</p>
+        <p class="note">A project file keeps the wet paint, paper, reference and line art so you can carry on later (⌘S / ⌘O). Undo history is not saved.</p>
       </div>
       <div class="field gallery"><span>My Gallery</span>
         <button class="primary" disabled={busy !== null || galleryBusy !== null} onClick={() => void gallery.save()}>

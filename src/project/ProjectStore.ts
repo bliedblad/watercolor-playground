@@ -10,7 +10,7 @@ const THUMB = 320;
 const toBlob = (c: HTMLCanvasElement, type = 'image/png') =>
   new Promise<Blob>((resolve, reject) => c.toBlob(b => (b ? resolve(b) : reject(new Error('could not encode image'))), type));
 
-/** Saving and opening whole paintings (.wcp files): paint, paper, reference and tool state. */
+/** Saving and opening whole paintings (.wcp files): paint, paper, reference, line art and tool state. */
 export class ProjectStore {
   readonly busy = signal<'saving' | 'opening' | null>(null);
   /** Bumped when a shortcut asks for the file picker (the panel owns the input). */
@@ -37,6 +37,9 @@ export class ProjectStore {
         reference: s.reference.image
           ? { rect: s.reference.rect, opacity: s.reference.opacity, visible: s.reference.visible, forFill: app.reference.forFill.peek() }
           : null,
+        lineArt: s.lineArt.image
+          ? { rect: s.lineArt.rect, opacity: s.lineArt.opacity, visible: s.lineArt.visible, blend: s.lineArt.blend }
+          : null,
         tool: { params: app.params.peek(), hex: app.current.peek().hex, brushId: brush.id },
         brushes: brush.custom ? [storedTip(brush)] : [],
         view: s.view,
@@ -44,6 +47,7 @@ export class ProjectStore {
       },
       layers: s.whole.layers,
       reference: s.reference.image ? await toBlob(s.reference.image) : null,
+      lineArt: s.lineArt.image ? await toBlob(s.lineArt.image) : null,
       thumbnail,
     };
     return { blob: await writeProject(data), thumbnail };

@@ -18,10 +18,13 @@ function scaleAbout(b: Box, s: number, cx: number, cy: number): Box {
   return { l: cx + (b.l - cx) * s, t: cy + (b.t - cy) * s, w: b.w * s, h: b.h * s };
 }
 
-/** The reference image's move / scale frame: drag to move, corners / wheel / pinch to scale. */
+/** The reference or line-art move / scale frame: drag to move, corners / wheel / pinch to scale. */
 export function RefFrame() {
   const app = useApp();
-  const ref = app.reference;
+  const lineOn = app.lineArt.adjusting.value && app.lineArt.has.value;
+  const ref = lineOn ? app.lineArt : app.reference;
+  const moveLabel = lineOn ? 'Line art moved' : 'Reference moved';
+  const scaleLabel = lineOn ? 'Line art scaled' : 'Reference scaled';
   const { engine } = app;
   const el = useRef<HTMLDivElement>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -85,7 +88,7 @@ export function RefFrame() {
     const kind = gesture.current?.kind;
     // a pinch that loses a finger carries on as a move with the one left
     if (pointers.current.size) beginGesture();
-    else { gesture.current = null; ref.endGesture(kind === 'move' ? 'Reference moved' : 'Reference scaled'); }
+    else { gesture.current = null; ref.endGesture(kind === 'move' ? moveLabel : scaleLabel); }
   };
   const wheelTimer = useRef(0);
 
@@ -101,7 +104,7 @@ export function RefFrame() {
       setBox(scaleAbout(box(), s, e.clientX, e.clientY));
       // a burst of wheel events is one scale
       clearTimeout(wheelTimer.current);
-      wheelTimer.current = window.setTimeout(() => ref.endGesture('Reference scaled'), 400);
+      wheelTimer.current = window.setTimeout(() => ref.endGesture(scaleLabel), 400);
     };
     node.addEventListener('wheel', onWheel, { passive: false });
     return () => node.removeEventListener('wheel', onWheel);
