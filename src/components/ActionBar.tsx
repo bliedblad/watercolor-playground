@@ -1,3 +1,4 @@
+import { useEffect } from 'preact/hooks';
 import { useApp } from '../app/context';
 import type { PopoverId } from '../app/store';
 import { Icon } from '../ui/Icon';
@@ -18,6 +19,11 @@ function Action({ icon, label, title, onClick, disabled, danger, popover }: {
 
 export function ActionBar() {
   const app = useApp();
+  const historyEmpty = app.history.value.list.length === 0;
+  const historyOpen = app.popover.value === 'history';
+  useEffect(() => {
+    if (historyEmpty && historyOpen) app.closePopovers();
+  }, [app, historyEmpty, historyOpen]);
   return (
     <Panel class="actions">
       <div class="actions-zone actions-left">
@@ -27,7 +33,7 @@ export function ActionBar() {
       <div class="actions-zone actions-center">
         <Action icon="undo" label="Undo" title="Undo (⌘Z)" disabled={!app.canUndo.value} onClick={() => app.undo()} />
         <Action icon="redo" label="Redo" title="Redo (⇧⌘Z)" disabled={!app.canRedo.value} onClick={() => app.redo()} />
-        <Action icon="history" label="History" title="History: every step, click one to go back or forward to it" popover="history" onClick={() => app.togglePopover('history')} />
+        <Action icon="history" label="History" title="History: every step, click one to go back or forward to it" disabled={historyEmpty} popover="history" onClick={() => app.togglePopover('history')} />
         <Action icon="clear" label="Clear" title="Clear the paper" disabled={!app.hasPaint.value} onClick={() => app.clear()} />
       </div>
       <div class="actions-zone actions-right">

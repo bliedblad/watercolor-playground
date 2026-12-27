@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { useApp } from '../app/context';
 import { ENGINE_TOOLS, PANEL_TOOLS } from '../app/registry';
 import { mixToHex } from '../engine/spectral';
@@ -29,6 +29,18 @@ export function Palette() {
   const themes = app.themesOpen.value;
   const themeId = app.theme.value.id;
   const root = useRef<HTMLDivElement>(null);
+  const [balloon, setBalloon] = useState<string | null>(null);
+  const [balloonOn, setBalloonOn] = useState(false);
+  const balloonTimer = useRef(0);
+
+  const showColorName = (name: string) => {
+    setBalloon(name);
+    setBalloonOn(true);
+    window.clearTimeout(balloonTimer.current);
+    balloonTimer.current = window.setTimeout(() => setBalloonOn(false), 1400);
+  };
+
+  useEffect(() => () => window.clearTimeout(balloonTimer.current), []);
 
   useEffect(() => {
     if (!themes) return;
@@ -44,6 +56,7 @@ export function Palette() {
   return (
     <>
       <ToolFlyout />
+      {balloon && <div class={`color-balloon${balloonOn ? ' on' : ''}`} aria-live="polite">{balloon}</div>}
       <Panel class="palette palette-bar" role="complementary" label="Color bar">
         <div class="palette-cluster" ref={root}>
           <button type="button" class={`tool-btn${flyout ? ' on' : ''}`} title="Tools" aria-label={`${tool.label} tool`}
@@ -57,23 +70,25 @@ export function Palette() {
                 const on = e.name === current.name && e.hex.toLowerCase() === current.hex.toLowerCase();
                 return <button key={`${e.name}-${e.hex}`} class={`swatch${on ? ' on' : ''}`} role="option" aria-selected={on}
                   title={e.name + shortcut(i, palette.length - 1)}
-                  style={{ background: swatchBackground(e) }} onClick={() => app.choose(e)} />;
+                  style={{ background: swatchBackground(e) }} onClick={() => { app.choose(e); showColorName(e.name); }} />;
               })}
             </div>
             <label class={`swatch custom color-wheel${custom ? ' on' : ''}`} title="Custom pigment"
               style={custom ? { background: swatchBackground(current) } : undefined}>
-              <input type="color" value={current.hex} onInput={e => app.choose(customEntry((e.currentTarget as HTMLInputElement).value))} />
+              <input type="color" value={current.hex} onInput={e => {
+                const next = customEntry((e.currentTarget as HTMLInputElement).value);
+                app.choose(next);
+                showColorName(next.name);
+              }} />
             </label>
           </div>
           <button type="button" class={`themes-toggle${themes ? ' on' : ''}`} title="Color Theme" aria-label="Color Theme"
             aria-haspopup="true" aria-expanded={themes} onClick={() => app.toggleThemes()}>
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-              <path fill="#f3e6c8" stroke="#8a7350" stroke-width="1.1" d="M12.1 3.4c-4.9 0-8.8 3.5-8.8 8.1 0 4.5 3.6 8.1 8.3 8.1 1.3 0 2.1-.7 2.1-1.7 0-.5-.2-.9-.5-1.3-.3-.3-.5-.7-.5-1.2 0-.9.7-1.6 1.7-1.6h1.9c2.6 0 4.6-1.9 4.6-4.4 0-3.4-3.8-6-8.8-6Z" />
-              <circle cx="8.1" cy="9.1" r="1.45" fill="#e0301e" />
-              <circle cx="11.6" cy="7.3" r="1.45" fill="#f6d409" />
-              <circle cx="15.2" cy="8.8" r="1.45" fill="#0e5a9c" />
-              <circle cx="8.6" cy="13.1" r="1.45" fill="#4f7d2a" />
-              <circle cx="12.4" cy="12.2" r="1.45" fill="#4b2c7a" />
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="5" width="7" height="14" rx="2"/>
+              <path d="M11 7.2 15.6 5.6a2 2 0 0 1 2.5 1.2l2.1 5.9a2 2 0 0 1-1.2 2.5L11 18.2"/>
+              <path d="M11 12.2l6.2 1.8a2 2 0 0 1 1.3 2.5l-.8 2.6a2 2 0 0 1-2.5 1.3L11 19"/>
+              <circle cx="7.5" cy="15.8" r="0.9" fill="currentColor" stroke="none"/>
             </svg>
           </button>
           <div class="themes-pop" hidden={!themes} role="dialog" aria-label="Color Themes">
