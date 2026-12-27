@@ -75,4 +75,24 @@ export class ExportStore {
       showToast(e instanceof Error ? e.message : 'Could not share the image');
     }
   }
+
+  /** Share the app URL, or copy it when the share sheet is unavailable. */
+  async shareLink() {
+    const url = window.location.href;
+    try {
+      if (typeof navigator.share === 'function') {
+        try {
+          await navigator.share({ title: 'Watercolor', url });
+          showToast('Shared link');
+          return;
+        } catch (e) {
+          if (e instanceof Error && e.name === 'AbortError') return;
+        }
+      }
+      await navigator.clipboard.writeText(url);
+      showToast('Link copied');
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Could not copy the link');
+    }
+  }
 }

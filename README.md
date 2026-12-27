@@ -36,7 +36,7 @@ You can also turn any PNG, JPG or HEIC into a brush: choose **Import texture…*
 - **Paper.** Ten paper types, including cold press, hot press, rough, khadi, washi and kraft, at sizes from postcard to 2400 × 1600.
 - **Reference image.** Put a photo or a sketch under the paint and trace over it. iPhone HEIC photos work too.
 - **History.** Undo and redo any step, or jump straight to an earlier step in the History panel.
-- **File.** Export or share a PNG, JPEG or WebP with a transparent, white or paper background. Save a project file (`.wcp`) to keep the wet paint and carry on later.
+- **File.** Export or share a PNG, JPEG or WebP with a transparent, white or paper background. Share a link to the app, save a project file (`.wcp`), or keep paintings in My Gallery so you can reopen them later.
 - **Hand painting.** Turn on **Settings → Hand** and paint in front of your webcam. Pinch to paint, and rest your hand on a button to press it.
 
 ## How to paint

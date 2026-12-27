@@ -13,13 +13,18 @@ export function ExportPanel() {
   const s = ex.settings.value;
   const [w, h] = app.docSize.value;
   const project = app.project;
+  const gallery = app.gallery;
   const busy = project.busy.value;
+  const galleryBusy = gallery.busy.value;
+  const items = gallery.items.value;
   const file = useRef<HTMLInputElement>(null);
+  const open = app.popover.value === 'save';
   // ⌘O asks for the picker; the input lives here
   const request = project.openRequest.value;
   useEffect(() => { if (request) file.current?.click(); }, [request]);
+  useEffect(() => { if (open) void gallery.refresh(); }, [open, gallery]);
   return (
-    <Panel class="popover export" open={app.popover.value === 'save'} role="dialog" label="File">
+    <Panel class="popover export" open={open} role="dialog" label="File">
       <PanelHead title="File" sub={`${w} × ${h} px, the size of the sheet. The reference image is never included.`} />
       <div class="field export-image"><span>Export image</span>
         <div class="field"><span>Background</span>
@@ -37,6 +42,9 @@ export function ExportPanel() {
           <button class="import" onClick={() => void ex.share()}>
             <Icon name="share" size={16} /><span>Share image</span>
           </button>
+          <button class="import" onClick={() => void ex.shareLink()}>
+            <Icon name="link" size={16} /><span>Share link</span>
+          </button>
         </div>
       </div>
       <div class="field project"><span>Project</span>
@@ -49,6 +57,24 @@ export function ExportPanel() {
           </button>
         </div>
         <p class="note">A project file keeps the wet paint, paper and reference so you can carry on later (⌘S / ⌘O). Undo history is not saved.</p>
+      </div>
+      <div class="field gallery"><span>My Gallery</span>
+        <button class="primary" disabled={busy !== null || galleryBusy !== null} onClick={() => void gallery.save()}>
+          {galleryBusy === 'saving' ? 'Saving…' : 'Save to Gallery'}
+        </button>
+        {items.length > 0
+          ? <div class="gallery-grid">
+              {items.map(item => (
+                <div class="gallery-item" key={item.id}>
+                  <button class="gallery-thumb" title="Open this painting" disabled={busy !== null || galleryBusy !== null}
+                    onClick={() => void gallery.open(item.id)}>
+                    <img src={item.thumbUrl} alt="" />
+                  </button>
+                  <button class="gallery-del" title="Delete from gallery" onClick={e => { e.stopPropagation(); void gallery.remove(item.id); }}>×</button>
+                </div>
+              ))}
+            </div>
+          : <p class="note">Saved paintings appear here after you tap Save to Gallery.</p>}
       </div>
       <input ref={file} type="file" accept={`.${PROJECT_EXT}`} hidden onChange={e => {
         const el = e.currentTarget as HTMLInputElement, f = el.files?.[0];
