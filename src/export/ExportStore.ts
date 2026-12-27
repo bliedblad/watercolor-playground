@@ -33,17 +33,46 @@ export class ExportStore {
     this.settings.value = s;
   }
 
+  /** Render the current export settings into a named image file. */
+  private async render() {
+    const { format, background, quality, texture } = this.settings.peek();
+    const spec = FORMATS.find(f => f.id === format)!;
+    const blob = await this.engine.exportImage({ format, background, quality: format === 'png' ? undefined : quality, texture });
+    const name = stampedName(spec.ext);
+    const bg = background === 'transparent' ? 'transparent'
+      : `on ${texture ? '' : 'flat '}${background === 'paper' ? this.paperName() : 'white'}`;
+    return { blob, name, spec, bg, file: new File([blob], name, { type: `image/${format}` }) };
+  }
+
   /** Save straight away with the current settings. */
   async save() {
-    const { format, background, quality, texture } = this.settings.peek();
     try {
-      const blob = await this.engine.exportImage({ format, background, quality: format === 'png' ? undefined : quality, texture });
-      downloadBlob(blob, stampedName(FORMATS.find(f => f.id === format)!.ext));
-      const bg = background === 'transparent' ? 'transparent'
-        : `on ${texture ? '' : 'flat '}${background === 'paper' ? this.paperName() : 'white'}`;
-      showToast(`Saved ${FORMATS.find(f => f.id === format)!.label} · ${bg}`);
+      const { blob, name, spec, bg } = await this.render();
+      downloadBlob(blob, name);
+      showToast(`Saved ${spec.label} · ${bg}`);
     } catch (e) {
       showToast(e instanceof Error ? e.message : 'Could not save the image');
+    }
+  }
+
+  /** Share the image with the system sheet, or download it when sharing is unavailable. */
+  async share() {
+    try {
+      const { blob, name, spec, bg, file } = await this.render();
+      const payload = { files: [file], title: 'Watercolor' };
+      if (typeof navigator.share === 'function' && navigator.canShare?.(payload)) {
+        try {
+          await navigator.share(payload);
+          showToast(`Shared ${spec.label} · ${bg}`);
+          return;
+        } catch (e) {
+          if (e instanceof Error && e.name === 'AbortError') return;
+        }
+      }
+      downloadBlob(blob, name);
+      showToast(`Sharing isn't available · downloaded ${spec.label}`);
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Could not share the image');
     }
   }
 }

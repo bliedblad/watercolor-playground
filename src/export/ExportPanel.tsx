@@ -19,19 +19,26 @@ export function ExportPanel() {
   const request = project.openRequest.value;
   useEffect(() => { if (request) file.current?.click(); }, [request]);
   return (
-    <Panel class="popover export" open={app.popover.value === 'save'} role="dialog" label="Save image">
-      <PanelHead title="Save image" sub={`${w} × ${h} px, the size of the sheet. The reference image is never included.`} />
-      <div class="field"><span>Background</span>
-        <Seg value={s.background} onChange={background => ex.set({ background })}
-          options={BACKGROUNDS.map(b => ({ ...b, disabled: b.id === 'transparent' && s.format === 'jpeg' }))} />
+    <Panel class="popover export" open={app.popover.value === 'save'} role="dialog" label="File">
+      <PanelHead title="File" sub={`${w} × ${h} px, the size of the sheet. The reference image is never included.`} />
+      <div class="field export-image"><span>Export image</span>
+        <div class="field"><span>Background</span>
+          <Seg value={s.background} onChange={background => ex.set({ background })}
+            options={BACKGROUNDS.map(b => ({ ...b, disabled: b.id === 'transparent' && s.format === 'jpeg' }))} />
+        </div>
+        <div class="field"><span>Paper texture</span>
+          <Seg value={s.texture} onChange={texture => ex.set({ texture })} title={`Relief and fibres of the ${app.paper.value.name} paper`}
+            options={[{ id: true, label: 'Textured', disabled: s.background === 'transparent' }, { id: false, label: 'Flat', disabled: s.background === 'transparent' }]} />
+        </div>
+        <div class="field"><span>Format</span><Seg options={FORMATS} value={s.format} onChange={format => ex.set({ format })} /></div>
+        <Slider label="Quality" min={0.5} max={1} value={s.quality} hidden={s.format === 'png'} onInput={quality => ex.set({ quality })} />
+        <div class="export-buttons">
+          <button class="primary" onClick={() => void ex.save()}>Download</button>
+          <button class="import" onClick={() => void ex.share()}>
+            <Icon name="share" size={16} /><span>Share image</span>
+          </button>
+        </div>
       </div>
-      <div class="field"><span>Paper texture</span>
-        <Seg value={s.texture} onChange={texture => ex.set({ texture })} title={`Relief and fibres of the ${app.paper.value.name} paper`}
-          options={[{ id: true, label: 'Textured', disabled: s.background === 'transparent' }, { id: false, label: 'Flat', disabled: s.background === 'transparent' }]} />
-      </div>
-      <div class="field"><span>Format</span><Seg options={FORMATS} value={s.format} onChange={format => ex.set({ format })} /></div>
-      <Slider label="Quality" min={0.5} max={1} value={s.quality} hidden={s.format === 'png'} onInput={quality => ex.set({ quality })} />
-      <button class="primary" onClick={() => void ex.save()}>Download</button>
       <div class="field project"><span>Project</span>
         <div class="project-buttons">
           <button class="primary" disabled={busy !== null} onClick={() => void project.save()}>

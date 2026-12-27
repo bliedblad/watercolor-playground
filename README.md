@@ -36,7 +36,7 @@ You can also turn any PNG, JPG or HEIC into a brush: choose **Import texture…*
 - **Paper.** Ten paper types, including cold press, hot press, rough, khadi, washi and kraft, at sizes from postcard to 2400 × 1600.
 - **Reference image.** Put a photo or a sketch under the paint and trace over it. iPhone HEIC photos work too.
 - **History.** Undo and redo any step, or jump straight to an earlier step in the History panel.
-- **Save.** Export a PNG, JPEG or WebP with a transparent, white or paper background. Save a project file (`.wcp`) to keep the wet paint and carry on later.
+- **File.** Export or share a PNG, JPEG or WebP with a transparent, white or paper background. Save a project file (`.wcp`) to keep the wet paint and carry on later.
 - **Hand painting.** Turn on **Settings → Hand** and paint in front of your webcam. Pinch to paint, and rest your hand on a button to press it.
 
 ## How to paint
@@ -45,7 +45,7 @@ You can also turn any PNG, JPG or HEIC into a brush: choose **Import texture…*
 2. Paint with the **Brush** (B). While the paint is wet, add a second colour next to it and watch them mix.
 3. Use **Water** (W) to soften edges or move wet paint around.
 4. Press **Dry** (D) when you want to glaze over a layer without disturbing it.
-5. Press **Save** (S) to download your painting.
+5. Open **File** to download or share your painting, or press **S** to download with the last export settings.
 
 With a stylus, pressure changes the stroke. The barrel button switches to water and the eraser end lifts paint. On an iPad, once you have used an Apple Pencil, your finger becomes the water brush.
 
@@ -62,7 +62,7 @@ With a stylus, pressure changes the stroke. The barrel button switches to water 
 | **⌘Z** / **⇧⌘Z** | Undo / redo |
 | **+** / **−**, **⇧1** | Zoom in / out, fit to screen |
 | **R** | Show or hide the reference image |
-| **S** | Save the image with your last export settings |
+| **S** | Download the image with your last export settings |
 | **⌘S** / **⌘O** | Save / open a project file |
 | **F** | Fullscreen |
 | **Esc** | Close a panel or stop drawing |

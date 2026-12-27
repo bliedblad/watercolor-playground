@@ -12,6 +12,8 @@ const PATHS: Record<string, string> = {
   clear: 'M5 7h14 M10 7V4.5h4V7 M7 7l1 13h8l1-13',
   image: 'M4 5h16v14H4Z M4 16l5-5 4 4 2.5-2.5L20 17 M15.5 7.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z',
   save: 'M12 4v11 M7.5 10.5 12 15l4.5-4.5 M5 19.5h14',
+  menu: 'M5 7h14 M5 12h14 M5 17h14',
+  share: 'M12 15V4 M8.5 7.5 12 4l3.5 3.5 M6 12v7.5h12V12',
   paper: 'M6 3.5h8l4 4v13H6Z M14 3.5v4h4 M9 12.5c1-.8 2-.8 3 0s2 .8 3 0 M9 16c1-.8 2-.8 3 0s2 .8 3 0',
   sliders: 'M4 7h9 M17 7h3 M4 17h3 M11 17h9 M15 5v4 M9 15v4',
   library: 'M4 5.5h6v6H4Z M14 5.5h6v6h-6Z M4 14.5h6v6H4Z M14 14.5h6v6h-6Z',
