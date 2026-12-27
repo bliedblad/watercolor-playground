@@ -28,7 +28,7 @@ export interface EngineCallbacks {
   onHistoryChange?(steps: StepInfo[], index: number): void;
   /** Paper or reference state changed from inside the engine (undo, redo, a project opened). */
   onDocumentChange?(state: DocState): void;
-  /** The active tool changed for the current stroke (pencil barrel / finger-as-water). */
+  /** The active tool changed for the current stroke (pencil barrel / eraser). */
   onStrokeTool?(tool: Tool | null): void;
   /** The view was zoomed or panned (`zoom` 1 = one document texel per CSS pixel). */
   onViewChange?(zoom: number, docSize: [number, number]): void;
@@ -154,11 +154,11 @@ export class WatercolorEngine {
   tool: Tool = 'brush';
   pigment: Pigment = pigmentFromHex('#2338a8');
   brush: Brush = buildBrush(BRUSH_PRESETS[0]);
-  /** Once an Apple Pencil / stylus is seen, fingers paint with clear water. */
-  fingerIsWater = true;
   /**
    * When true, canvas `pointerType === 'touch'` never paints. Apple Pencil (`pen`),
    * desktop mouse, and camera hand-tracking (`scriptBegin`) are unaffected.
+   * When false, a finger paints with the selected tool. iPad touch pressure is
+   * often 0, so fingers use speed-based simulated pressure rather than `e.pressure`.
    */
   stylusOnly = true;
   /** When false, pointers on the paper are ignored (another tool, e.g. text, is driving it). */
@@ -227,7 +227,6 @@ export class WatercolorEngine {
   private stroke: Stroke | null = null;
   private fill: { tex: WebGLTexture; bbox: Rect } | null = null;   // a paint-bucket wash in progress
   private queue: Sample[] = [];
-  private pencilSeen = false;
   private hover = { x: 0, y: 0, inside: false, type: 'mouse' };
   private force = { value: 0, t: -Infinity };
   private disposers: (() => void)[] = [];
@@ -1197,10 +1196,8 @@ export class WatercolorEngine {
       if (this.stroke) return;                       // one stroke at a time (palm rejection)
       // Stylus-only blocks accidental finger contacts on the glass only.
       if (this.stylusOnly && e.pointerType === 'touch') return;
-      if (e.pointerType === 'pen') this.pencilSeen = true;
       try { c.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
       let tool = this.tool;
-      if (e.pointerType === 'touch' && this.pencilSeen && this.fingerIsWater) tool = 'water';
       if (e.pointerType === 'pen' && e.buttons & 32) tool = 'lift';          // eraser end
       else if (e.pointerType === 'pen' && e.buttons & 2) tool = tool === 'water' ? 'brush' : 'water'; // barrel button
       this.stroke = {
@@ -1216,7 +1213,6 @@ export class WatercolorEngine {
     });
 
     on(c, 'pointermove', e => {
-      if (e.pointerType === 'pen') this.pencilSeen = true;
       this.trackHover(e);
       if (!this.stroke || e.pointerId !== this.stroke.pointerId) return;
       const events = e.getCoalescedEvents?.() ?? [];
@@ -1245,6 +1241,8 @@ export class WatercolorEngine {
   private pushSample(e: PointerEvent) {
     const [x, y] = this.toUv(e);
     let p = -1;
+    // Apple Pencil reports real pressure. iPad fingers often report 0, so touch
+    // keeps p = -1 and the stroke uses speed-based simulated pressure instead.
     if (e.pointerType === 'pen') p = e.pressure > 0 ? Math.pow(e.pressure, 0.8) : 0.5;
     else if (e.pointerType === 'mouse' && performance.now() - this.force.t < 3000) p = this.force.value;
     this.queue.push({ x, y, p, t: e.timeStamp, tx: e.tiltX || 0, ty: e.tiltY || 0 });
