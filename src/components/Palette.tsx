@@ -70,21 +70,23 @@ export function Palette() {
               }} />
             </label>
           </div>
-          <button type="button" class={`themes-toggle${themes ? ' on' : ''}`} title="Color Theme" aria-label="Color Theme"
-            aria-haspopup="true" aria-expanded={themes} onClick={() => app.toggleThemes()}>
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="4" y="5" width="7" height="14" rx="2"/>
-              <path d="M11 7.2 15.6 5.6a2 2 0 0 1 2.5 1.2l2.1 5.9a2 2 0 0 1-1.2 2.5L11 18.2"/>
-              <path d="M11 12.2l6.2 1.8a2 2 0 0 1 1.3 2.5l-.8 2.6a2 2 0 0 1-2.5 1.3L11 19"/>
-              <circle cx="7.5" cy="15.8" r="0.9" fill="currentColor" stroke="none"/>
-            </svg>
-            <span>Color Theme</span>
-          </button>
-          <div class="themes-pop" hidden={!themes} role="dialog" aria-label="Color Themes">
-            {THEMES.map(t => (
-              <button key={t.id} type="button" class={`theme-choice${t.id === themeId ? ' on' : ''}`}
-                onClick={() => app.setTheme(t.id)}>{t.label}</button>
-            ))}
+          <div class="themes-anchor">
+            <button type="button" class={`themes-toggle${themes ? ' on' : ''}`} title="Color Theme" aria-label="Color Theme"
+              aria-haspopup="true" aria-expanded={themes} onClick={() => app.toggleThemes()}>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="5" width="7" height="14" rx="2"/>
+                <path d="M11 7.2 15.6 5.6a2 2 0 0 1 2.5 1.2l2.1 5.9a2 2 0 0 1-1.2 2.5L11 18.2"/>
+                <path d="M11 12.2l6.2 1.8a2 2 0 0 1 1.3 2.5l-.8 2.6a2 2 0 0 1-2.5 1.3L11 19"/>
+                <circle cx="7.5" cy="15.8" r="0.9" fill="currentColor" stroke="none"/>
+              </svg>
+              <span>Color Theme</span>
+            </button>
+            <div class="themes-pop" hidden={!themes} role="dialog" aria-label="Color Themes">
+              {THEMES.map(t => (
+                <button key={t.id} type="button" class={`theme-choice${t.id === themeId ? ' on' : ''}`}
+                  onClick={() => app.setTheme(t.id)}>{t.label}</button>
+              ))}
+            </div>
           </div>
         </div>
       </Panel>
