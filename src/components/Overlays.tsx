@@ -6,7 +6,7 @@ import { Icon } from '../ui/Icon';
 
 export function Toast() {
   const text = toast.value;
-  return <div class="toast" hidden={text === null}>{text}</div>;
+  return <div class="toast" hidden={text === null} aria-live="polite">{text}</div>;
 }
 
 /** Dashed outline of where a scripted drawing (text, shape) will land. */

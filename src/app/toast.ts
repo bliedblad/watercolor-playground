@@ -1,11 +1,11 @@
 import { signal } from '@preact/signals';
 
-/** The short confirmation shown at the top of the screen, or null. */
+/** The short confirmation shown in the single bottom balloon, or null. */
 export const toast = signal<string | null>(null);
 let timer = 0;
 
 export function showToast(text: string) {
   clearTimeout(timer);
   toast.value = text;
-  timer = window.setTimeout(() => { toast.value = null; }, 1200);
+  timer = window.setTimeout(() => { toast.value = null; }, 1600);
 }
