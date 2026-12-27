@@ -21,7 +21,7 @@
 
 [hidden] { display: none !important; }
 
-html, body, #root, .app { margin: 0; height: 100%; overflow: hidden; background: #fff; }
+html, body, #root, .app { margin: 0; height: 100%; overflow: hidden; background: var(--paper); }
 
 body {
   font: 12px/1.3 "Avenir Next", "Helvetica Neue", system-ui, sans-serif;
