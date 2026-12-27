@@ -9,7 +9,7 @@
 // Everything little-endian. Layers are half floats (see Engine.WholeDoc), deflated with
 // the browser's CompressionStream when it has one; images are PNG as they are.
 
-import type { LayerId, Params, RefRect } from '../engine/Engine';
+import type { LayerId, LineArtBlend, Params, RefRect } from '../engine/Engine';
 import type { Rect } from '../engine/gl';
 import type { Stored } from '../ui/customBrushes';
 
@@ -22,7 +22,7 @@ const CHANNELS: Record<LayerId, 1 | 4> = { inkA: 4, inkB: 4, fixedA: 4, fixedB: 
 export const isProjectFile = (f: File) => new RegExp(`\\.${PROJECT_EXT}$`, 'i').test(f.name);
 
 type Codec = 'deflate-raw' | 'none';
-export interface BlobEntry { id: LayerId | 'ref' | 'thumb'; codec: Codec; dtype: 'f16' | 'png'; channels?: 1 | 4; w?: number; h?: number }
+export interface BlobEntry { id: LayerId | 'ref' | 'lineart' | 'thumb'; codec: Codec; dtype: 'f16' | 'png'; channels?: 1 | 4; w?: number; h?: number }
 
 export interface ProjectHeader {
   app: 'watercolor';
@@ -32,6 +32,8 @@ export interface ProjectHeader {
   paper: { id: string; seed: number; origin: [number, number]; scale: number; strength: number };
   paint: { rect: Rect | null; wetAgo: number; wetPeak: number; active: Rect | null; painted: Rect | null };
   reference: null | { rect: RefRect; opacity: number; visible: boolean; forFill: boolean };
+  /** Absent on projects saved before line art existed. */
+  lineArt?: null | { rect: RefRect; opacity: number; visible: boolean; blend: LineArtBlend };
   tool: { params: Params; hex: string; brushId: string };
   /** Custom brush tips the painting needs (the current one, if custom). */
   brushes: Stored[];
@@ -43,6 +45,7 @@ export interface ProjectData {
   header: ProjectHeader;
   layers: Record<LayerId, Uint16Array>;
   reference: Blob | null;
+  lineArt: Blob | null;
   thumbnail: Blob | null;
 }
 
@@ -83,6 +86,7 @@ export async function writeProject(p: ProjectData): Promise<Blob> {
       new Uint8Array(data.buffer, data.byteOffset, data.byteLength));
   }
   if (p.reference) await add({ id: 'ref', codec: 'none', dtype: 'png' }, p.reference);
+  if (p.lineArt) await add({ id: 'lineart', codec: 'none', dtype: 'png' }, p.lineArt);
   if (p.thumbnail) await add({ id: 'thumb', codec: 'none', dtype: 'png' }, p.thumbnail);
   const header = new TextEncoder().encode(JSON.stringify({ ...p.header, blobs }));
   return new Blob([new Uint8Array(MAGIC), u32(FORMAT_VERSION), u32(header.byteLength), header, ...parts], { type: 'application/octet-stream' });
@@ -104,7 +108,7 @@ export async function readProject(file: Blob): Promise<ProjectData> {
   if (header.app !== 'watercolor' || !Array.isArray(header.blobs) || !header.doc || !header.paper || !header.paint) throw bad('This project file is damaged.');
 
   const layers = {} as Record<LayerId, Uint16Array>;
-  let reference: Blob | null = null, thumbnail: Blob | null = null;
+  let reference: Blob | null = null, lineArt: Blob | null = null, thumbnail: Blob | null = null;
   let pos = 16 + headerLen;
   for (const entry of header.blobs) {
     if (pos + 8 > file.size) throw bad('This project file is damaged.');
@@ -116,7 +120,9 @@ export async function readProject(file: Blob): Promise<ProjectData> {
     pos += storedLen;
     if (entry.dtype === 'png') {
       const blob = part.slice(0, part.size, 'image/png');
-      if (entry.id === 'ref') reference = blob; else if (entry.id === 'thumb') thumbnail = blob;
+      if (entry.id === 'ref') reference = blob;
+      else if (entry.id === 'lineart') lineArt = blob;
+      else if (entry.id === 'thumb') thumbnail = blob;
       continue;
     }
     if (!LAYERS.includes(entry.id as LayerId)) continue;
@@ -135,5 +141,5 @@ export async function readProject(file: Blob): Promise<ProjectData> {
     layers[id] ??= new Uint16Array(0);
     if (layers[id].length !== cw * ch * CHANNELS[id]) throw bad('This project file is damaged.');
   }
-  return { header, layers, reference, thumbnail };
+  return { header, layers, reference, lineArt, thumbnail };
 }

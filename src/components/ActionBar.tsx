@@ -37,7 +37,7 @@ export function ActionBar() {
       </div>
       <div class="actions-zone actions-right">
         <Action icon="paper" label="Paper" title="Paper texture: swap the sheet at any time" popover="paper" onClick={() => app.togglePopover('paper')} />
-        <Action icon="image" label="Ref" title="Reference image under the paint (R to show / hide)" popover="reference" onClick={() => app.togglePopover('reference')} />
+        <Action icon="image" label="Ref" title="Reference image under the paint, or line art on top (R to show / hide the reference)" popover="reference" onClick={() => app.togglePopover('reference')} />
         <Action icon="sliders" label="Settings" title="Settings" popover="settings" onClick={() => app.togglePopover('settings')} />
       </div>
     </Panel>

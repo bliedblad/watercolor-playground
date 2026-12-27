@@ -71,7 +71,7 @@ export function App() {
 
   if (error) return <div class="error"><p>{error}</p><p class="sub">A browser with WebGL2 is required.</p></div>;
 
-  // drop an image anywhere to use it as the reference or make a brush from it
+  // drop an image anywhere to use it as the reference, line art, or a brush
   const onDragOver = (e: DragEvent) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); };
   const onDrop = (e: DragEvent) => {
     const f = e.dataTransfer?.files?.[0];

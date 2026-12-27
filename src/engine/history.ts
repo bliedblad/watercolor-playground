@@ -23,7 +23,7 @@ class Pool {
   dispose(g: GL) { [...this.atlas, ...this.scratch].forEach(t => g.disposeTarget(t)); }
 }
 
-export type StepKind = 'stroke' | 'fill' | 'script' | 'dry' | 'clear' | 'resize' | 'paper' | 'reference';
+export type StepKind = 'stroke' | 'fill' | 'script' | 'dry' | 'clear' | 'resize' | 'paper' | 'reference' | 'lineart';
 
 /** What a step was, for the history list. */
 export interface StepInfo { kind: StepKind; label: string }

@@ -4,7 +4,7 @@ import { Icon } from '../ui/Icon';
 import { Panel, PanelHead } from '../ui/Panel';
 
 const ICONS: Record<StepKind, string> = {
-  stroke: 'brush', fill: 'fill', script: 'shape', dry: 'dry', clear: 'clear', resize: 'resize', paper: 'paper', reference: 'image',
+  stroke: 'brush', fill: 'fill', script: 'shape', dry: 'dry', clear: 'clear', resize: 'resize', paper: 'paper', reference: 'image', lineart: 'pen',
 };
 
 /** A stroke's icon follows the tool it was made with. */

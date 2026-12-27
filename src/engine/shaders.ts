@@ -582,6 +582,10 @@ uniform int uMode;        // 0 screen, 1 export on paper, 2 export transparent, 
 uniform sampler2D uRef;   // reference image (screen only), sRGB, y up
 uniform vec4 uRefRect;    // its placement in document uv: xy origin, zw size
 uniform float uRefOpacity;
+uniform sampler2D uLineArt;   // line-art overlay (screen and export), sRGB, y up
+uniform vec4 uLineArtRect;    // its placement in document uv: xy origin, zw size
+uniform float uLineArtOpacity;
+uniform int uLineArtMultiply; // 1: multiply (white drops out), 0: normal alpha
 uniform float uShadow;    // screen only: size of the sheet's shadow on the desk (canvas px), 0 for exports
 uniform float uDpr;
 ${PAPER_COLOUR}
@@ -603,6 +607,28 @@ vec3 desk(vec2 p){
   float ambient = exp(-3.0 * d * d) * 0.75 + exp(-0.9 * d) * 0.25;   // a soft core with a long, faint tail
   vec3 lin = pow(uDesk, vec3(2.2)) * (1.0 - 0.45 * contact) * (1.0 - 0.32 * ambient);
   return toSRGB(lin);
+}
+
+// Line art sits on top of the painted paper. Tools never write this texture.
+vec4 compositeLineArt(vec2 uv, vec4 painted){
+  if (uLineArtOpacity <= 0.0) return painted;
+  vec2 luv = (uv - uLineArtRect.xy) / max(uLineArtRect.zw, vec2(1e-6));
+  if (luv.x < 0.0 || luv.y < 0.0 || luv.x > 1.0 || luv.y > 1.0) return painted;
+  vec4 t = texture(uLineArt, luv);
+  float a = clamp(t.a * uLineArtOpacity, 0.0, 1.0);
+  if (a <= 0.0) return painted;
+  if (uLineArtMultiply == 1){
+    // White becomes 1 so paper and washes show through; dark ink stays crisp.
+    vec3 overlay = mix(vec3(1.0), t.rgb, a);
+    if (painted.a > 0.999) return vec4(painted.rgb * overlay, painted.a);
+    float ink = a * (1.0 - min(t.r, min(t.g, t.b)));
+    float outA = ink + painted.a * (1.0 - ink);
+    vec3 outC = outA > 1e-4 ? (t.rgb * ink + painted.rgb * overlay * painted.a * (1.0 - ink)) / outA : vec3(0.0);
+    return vec4(outC, outA);
+  }
+  float outA = a + painted.a * (1.0 - a);
+  vec3 outC = outA > 1e-4 ? (t.rgb * a + painted.rgb * painted.a * (1.0 - a)) / outA : vec3(0.0);
+  return vec4(outC, outA);
 }
 
 void main(){
@@ -646,6 +672,7 @@ ${displayBasisGLSL()}
     float al = cov + a1 * (1.0 - cov);
     vec3 c = al > 1e-4 ? (g * cov + c1 * a1 * (1.0 - cov)) / al : vec3(0.0);
     o = vec4(c, al);   // straight alpha, as ImageData wants it
+    if (uFlat < 0.5) o = compositeLineArt(uv, o);
     return;
   }
 
@@ -674,4 +701,5 @@ ${displayBasisGLSL()}
   }
 
   o = vec4(toSRGB(col), 1.0);
+  if (uFlat < 0.5) o = compositeLineArt(uv, o);
 }`;
