@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { useApp } from '../app/context';
 import { ENGINE_TOOLS, PANEL_TOOLS } from '../app/registry';
 import { resizeTick } from '../app/resize';
+import { showToast } from '../app/toast';
 import type { Brush } from '../engine/brushes';
 import type { Params } from '../engine/Engine';
 import { Icon } from '../ui/Icon';
@@ -109,6 +110,10 @@ export function ToolFlyout() {
                 <Icon name={t.icon} size={22} /><span>{t.label}</span>
               </button>
             ))}
+            <button class="tool-pick" title="Dry sheet (D): immediately dry all wet paint so the next wash glazes cleanly on top"
+              onClick={() => { app.dry(); showToast('Sheet dried'); }}>
+              <Icon name="dry" size={22} /><span>Dry</span>
+            </button>
           </div>
           <p class="flyout-sub">{active.sub}</p>
         </div>

@@ -28,7 +28,6 @@ export function ActionBar() {
     <Panel class="actions">
       <div class="actions-zone actions-left">
         <Action icon="menu" label="File" title="File: export, share, save or open project" popover="save" onClick={() => app.togglePopover('save')} />
-        <Action icon="dry" label="Dry" title="Dry and fix the painting into the paper (D)" onClick={() => app.dry()} />
       </div>
       <div class="actions-zone actions-center">
         <Action icon="undo" label="Undo" title="Undo (⌘Z)" disabled={!app.canUndo.value} onClick={() => app.undo()} />
