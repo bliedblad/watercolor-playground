@@ -4,6 +4,7 @@ import { Icon } from '../ui/Icon';
 import { Panel, PanelHead } from '../ui/Panel';
 import { Seg } from '../ui/Seg';
 import { Slider } from '../ui/Slider';
+import { Switch } from '../ui/Switch';
 import { IMAGE_ACCEPT } from './decode';
 
 const LINE_ART_ACCEPT = 'image/*,.heic,.heif';
@@ -60,9 +61,14 @@ function ReferenceTab() {
       {seg('Fit', 'Fit to the paper', false, () => ref.fit())}
       {seg('Remove', 'Remove the reference', false, () => ref.remove())}
     </div>
-    <div class="seg">
-      {seg('Trace for fill', 'The Fill tool finds its areas on this image instead of on the paint', has && ref.forFill.value, () => ref.useForFill(!ref.forFill.value))}
-    </div>
+    <Switch
+      label="Trace for fill"
+      note="Fill follows shapes in this image"
+      title="The Fill tool finds its areas on this image instead of on the paint"
+      checked={has && ref.forFill.value}
+      disabled={!has}
+      onChange={on => ref.useForFill(on)}
+    />
     <PlacementLinkRow />
     <input ref={file} type="file" accept={IMAGE_ACCEPT} hidden onChange={e => {
       const el = e.currentTarget as HTMLInputElement, f = el.files?.[0];
@@ -83,6 +89,14 @@ function LineArtTab() {
     <PanelHead title="Line Art" />
     <button class="import" onClick={() => file.current?.click()}><Icon name="plus" size={16} /><span>{has ? 'Replace line art…' : 'Import line art…'}</span></button>
     <p class="note">Stays crisp above your paint, untouched by tools, and exports with your artwork.</p>
+    <Switch
+      label="Trace for fill"
+      note="Fill stays inside these ink lines"
+      title="The Fill tool finds its areas on this line art instead of on the paint"
+      checked={has && line.forFill.value}
+      disabled={!has}
+      onChange={on => line.useForFill(on)}
+    />
     {has && <>
       <Slider label="Opacity" value={line.opacity} onInput={v => line.setOpacity(v)} onChange={v => line.setOpacity(v, 'commit')} />
       <Seg

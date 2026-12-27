@@ -38,7 +38,7 @@ export class ProjectStore {
           ? { rect: s.reference.rect, opacity: s.reference.opacity, visible: s.reference.visible, forFill: app.reference.forFill.peek() }
           : null,
         lineArt: s.lineArt.image
-          ? { rect: s.lineArt.rect, opacity: s.lineArt.opacity, visible: s.lineArt.visible, blend: s.lineArt.blend }
+          ? { rect: s.lineArt.rect, opacity: s.lineArt.opacity, visible: s.lineArt.visible, blend: s.lineArt.blend, forFill: app.lineArt.forFill.peek() }
           : null,
         tool: { params: app.params.peek(), hex: app.current.peek().hex, brushId: brush.id },
         brushes: brush.custom ? [storedTip(brush)] : [],

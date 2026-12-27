@@ -1128,6 +1128,31 @@ export class WatercolorEngine {
     this.redraw();
   }
 
+  /**
+   * The line art as placed on the paper, at document resolution, over plain white
+   * (where it does not cover the paper, and through any transparency). Same layout as
+   * readFlat: RGBA8, opaque, row 0 is document y = 0. Null without line art.
+   */
+  readLineArtFlat(): Uint8Array | null {
+    if (!this.line) return null;
+    const { dw, dh } = this, r = this.lineRect;
+    const c = document.createElement('canvas');
+    c.width = dw; c.height = dh;
+    const ctx = c.getContext('2d', { willReadFrequently: true })!;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, dw, dh);
+    // canvas rows run top-down, document uv runs bottom-up
+    ctx.drawImage(this.line.src, r.x * dw, (1 - r.y - r.h) * dh, r.w * dw, r.h * dh);
+    const top = ctx.getImageData(0, 0, dw, dh).data;
+    const out = new Uint8Array(dw * dh * 4), row = dw * 4;
+    for (let y = 0; y < dh; y++) out.set(top.subarray((dh - 1 - y) * row, (dh - y) * row), y * row);
+    for (let i = 3; i < out.length; i += 4) out[i] = 255;
+    return out;
+  }
+
+  /** Does the Fill tool find its areas on the line art (traced) rather than on the paint? */
+  lineArtForFill = false;
+
   private redraw() { this.dirtyAll = true; this.schedule(); }
 
   /** Drop the GPU copy of a brush tip (after a custom brush is removed or replaced). */

@@ -24,11 +24,15 @@ export class LineArtStore {
   readonly adjusting = signal(false);
   /** Mirror of the engine's placement (document uv), so the frame can follow it. */
   readonly rect = signal<RefRect>({ x: 0, y: 0, w: 1, h: 1 });
+  /** Does the Fill tool trace this line art (find its areas on it) instead of on the paint? */
+  readonly forFill = signal(false);
   /** Document state when the current move / scale / opacity gesture began. */
   private before: DocState | null = null;
   /** When placement is linked, keep the reference rectangle in step with this one. */
   private linkedPartner: (() => { has: { peek(): boolean }; rect: { peek(): RefRect; value: RefRect } } | null) | null = null;
   private isLinked: (() => boolean) | null = null;
+  /** The other tracing layer, so turning this on turns that one off. */
+  private fillPartner: (() => { forFill: { value: boolean } } | null) | null = null;
 
   constructor(readonly engine: WatercolorEngine) {
     effect(() => {
@@ -46,6 +50,7 @@ export class LineArtStore {
       const p = partner.rect.peek();
       if (p.x !== r.x || p.y !== r.y || p.w !== r.w || p.h !== r.h) partner.rect.value = { ...r };
     });
+    effect(() => { engine.lineArtForFill = this.has.value && this.forFill.value; });
   }
 
   get visible() { return this.stored.value.visible; }
@@ -55,6 +60,10 @@ export class LineArtStore {
   bindPlacement(isLinked: () => boolean, partner: () => { has: { peek(): boolean }; rect: { peek(): RefRect; value: RefRect } } | null) {
     this.isLinked = isLinked;
     this.linkedPartner = partner;
+  }
+
+  bindFillPartner(partner: () => { forFill: { value: boolean } } | null) {
+    this.fillPartner = partner;
   }
 
   fit() {
@@ -111,7 +120,7 @@ export class LineArtStore {
   syncFrom(r: DocState['lineArt']) {
     this.before = null;
     const has = r.image !== null;
-    if (has !== this.has.peek()) { this.has.value = has; if (!has) this.setAdjust(false); }
+    if (has !== this.has.peek()) { this.has.value = has; if (!has) { this.forFill.value = false; this.setAdjust(false); } }
     const c = this.rect.peek();
     if (c.x !== r.rect.x || c.y !== r.rect.y || c.w !== r.rect.w || c.h !== r.rect.h) this.rect.value = { ...r.rect };
     const s = this.stored.peek();
@@ -135,6 +144,16 @@ export class LineArtStore {
     this.setAdjust(false);
     this.engine.setLineArt(null);
     this.has.value = false;
+    this.forFill.value = false;
+  }
+
+  /** Turn Fill tracing of this line art on or off. Turning it on turns the reference tracing off. */
+  useForFill(on: boolean) {
+    this.forFill.value = on && this.has.peek();
+    if (this.forFill.peek()) {
+      const partner = this.fillPartner?.();
+      if (partner) partner.forFill.value = false;
+    }
   }
 
   /** Pull the placement back from the engine (after it fitted or re-created the document). */
@@ -148,6 +167,7 @@ export class LineArtStore {
       this.has.value = true;
       this.syncRect();
       if (!this.visible) this.setVisible(true);
+      this.forFill.value = false;
       return true;
     } catch (e) {
       showToast(e instanceof Error ? e.message : 'Could not read that image');

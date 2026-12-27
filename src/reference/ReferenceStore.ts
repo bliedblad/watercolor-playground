@@ -28,6 +28,8 @@ export class ReferenceStore {
   /** When placement is linked, keep the line-art rectangle in step with this one. */
   private linkedPartner: (() => { has: { peek(): boolean }; rect: { peek(): RefRect; value: RefRect } } | null) | null = null;
   private isLinked: (() => boolean) | null = null;
+  /** The other tracing layer, so turning this on turns that one off. */
+  private fillPartner: (() => { forFill: { value: boolean } } | null) | null = null;
 
   constructor(readonly engine: WatercolorEngine) {
     effect(() => {
@@ -53,6 +55,10 @@ export class ReferenceStore {
   bindPlacement(isLinked: () => boolean, partner: () => { has: { peek(): boolean }; rect: { peek(): RefRect; value: RefRect } } | null) {
     this.isLinked = isLinked;
     this.linkedPartner = partner;
+  }
+
+  bindFillPartner(partner: () => { forFill: { value: boolean } } | null) {
+    this.fillPartner = partner;
   }
 
   /** Opacity slider: `input` while dragging, `commit` when let go (one undo step per drag). */
@@ -132,10 +138,14 @@ export class ReferenceStore {
     this.has.value = false; this.forFill.value = false; this.askFill.value = false;
   }
 
-  /** Answer the after-import question (or change it later). */
+  /** Answer the after-import question (or change it later). Turning it on turns line-art tracing off. */
   useForFill(on: boolean) {
     this.askFill.value = false;
     this.forFill.value = on && this.has.peek();
+    if (this.forFill.peek()) {
+      const partner = this.fillPartner?.();
+      if (partner) partner.forFill.value = false;
+    }
   }
 
   /** Pull the placement back from the engine (after it fitted or re-created the document). */

@@ -258,6 +258,8 @@ export class AppStore {
     this.curatedGallery = new CuratedGalleryStore(this);
     this.reference.bindPlacement(() => this.placementLinked.peek(), () => this.lineArt);
     this.lineArt.bindPlacement(() => this.placementLinked.peek(), () => this.reference);
+    this.reference.bindFillPartner(() => this.lineArt);
+    this.lineArt.bindFillPartner(() => this.reference);
     effect(() => {
       this.reference.has.value;
       this.lineArt.has.value;
@@ -450,6 +452,7 @@ export class AppStore {
       this.lineArt.syncRect();
       this.reference.forFill.value = false;
       this.reference.askFill.value = false;
+      this.lineArt.forFill.value = true;
       if (!this.reference.visible) this.reference.setVisible(true);
       if (!this.lineArt.visible) this.lineArt.setVisible(true);
       this.placementLinkTouched = false;
@@ -574,6 +577,8 @@ export class AppStore {
     this.choose(findPaletteEntry(h.tool.hex, this.palette.peek()) ?? customEntry(h.tool.hex));
     this.reference.forFill.value = !!(h.reference?.forFill && image);
     this.reference.askFill.value = false;
+    this.lineArt.forFill.value = !!(h.lineArt?.forFill && lineImage);
+    if (this.lineArt.forFill.peek() && this.reference.forFill.peek()) this.reference.forFill.value = false;
     let brush = this.allBrushes.peek().find(b => b.id === h.tool.brushId);
     if (!brush) {
       const stored = h.brushes.find(b => b.id === h.tool.brushId);
