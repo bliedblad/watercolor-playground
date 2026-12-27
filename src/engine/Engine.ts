@@ -127,6 +127,7 @@ export const MAX_ZOOM = 32;
 const FIT_PADDING = 24;        // CSS px around the sheet when zoomed to fit
 const PAN_KEEP = 48;           // CSS px of the sheet that always stays on screen
 const CHROME_FALLBACK = 68;    // CSS px used before the header / footer have mounted
+const MIN_VIEWPORT_CSS = 8;    // ignore iOS unlock / rotate frames that report a 0×0 or tiny viewport
 const FIX_DURATION = 1.2;
 const WET_THRESHOLD = 0.004;   // below this nothing moves, so the sim can sleep
 const MASK_BLOCK = 16;         // texels per wet-mask cell
@@ -231,7 +232,7 @@ export class WatercolorEngine {
   private force = { value: 0, t: -Infinity };
   private disposers: (() => void)[] = [];
 
-  /** `size` is the sheet in texels; omitted, the sheet follows the window ("screen"). */
+  /** `size` is the sheet in texels; omitted, the sheet is sized from the window once ("screen"). */
   constructor(private canvas: HTMLCanvasElement, private cursor: HTMLElement | null, private callbacks: EngineCallbacks = {}, size?: [number, number] | null) {
     const gl = canvas.getContext('webgl2', {
       alpha: false, depth: false, stencil: false, antialias: false, preserveDrawingBuffer: true,
@@ -273,11 +274,30 @@ export class WatercolorEngine {
 
   /* ------------------------------------------------------------------ setup */
 
-  private fitCanvas() {
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+  /** CSS size of the drawing surface, or null while iOS is still settling a lock / rotate. */
+  private readViewportCss(): { w: number; h: number } | null {
     const r = this.canvas.getBoundingClientRect();
-    const w = Math.max(2, Math.round(r.width * this.dpr)), h = Math.max(2, Math.round(r.height * this.dpr));
-    this.canvas.width = w; this.canvas.height = h;
+    const vv = window.visualViewport;
+    const candidates: [number, number][] = [
+      [r.width, r.height],
+      [window.innerWidth, window.innerHeight],
+    ];
+    if (vv) candidates.push([vv.width, vv.height]);
+    for (const [w, h] of candidates) {
+      if (w >= MIN_VIEWPORT_CSS && h >= MIN_VIEWPORT_CSS) return { w, h };
+    }
+    return null;
+  }
+
+  private fitCanvas() {
+    const css = this.readViewportCss();
+    // a 0×0 or mid-rotate frame must not shrink the buffer or refit the camera
+    if (!css) return;
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(2, Math.round(css.w * this.dpr)), h = Math.max(2, Math.round(css.h * this.dpr));
+    if (this.canvas.width !== w || this.canvas.height !== h) {
+      this.canvas.width = w; this.canvas.height = h;
+    }
     this.canvasSize = [w, h];
     if (this.fitMode) this.fitZoom(); else this.updateView();
   }
@@ -334,7 +354,14 @@ export class WatercolorEngine {
 
   /** A sheet the shape of the window, in device pixels, within the "screen" limits. */
   get screenSize(): [number, number] {
-    const [cw, ch] = this.canvasSize;
+    const css = this.readViewportCss();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let cw = css ? Math.round(css.w * dpr) : this.canvasSize[0];
+    let ch = css ? Math.round(css.h * dpr) : this.canvasSize[1];
+    if (cw < MIN_VIEWPORT_CSS || ch < MIN_VIEWPORT_CSS) {
+      cw = Math.max(cw, SCREEN_DOC_SHORT);
+      ch = Math.max(ch, SCREEN_DOC_LONG);
+    }
     const s = Math.min(1, SCREEN_DOC_LONG / Math.max(cw, ch), SCREEN_DOC_SHORT / Math.min(cw, ch));
     return clampDocSize(cw * s, ch * s, this.maxSide);
   }
@@ -1158,6 +1185,7 @@ export class WatercolorEngine {
     return px;
   }
 
+  /** Update the display buffer and camera. The painting sheet keeps its texel size. */
   resize() {
     this.fitCanvas();
     this.schedule();

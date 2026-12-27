@@ -229,6 +229,10 @@ export class AppStore {
         bumpView();
       },
     }, size.preset === 'screen' ? null : [size.w, size.h]);
+    // lock the session sheet: Screen is measured once, then rotate / unlock only refit the view
+    const [dw, dh] = this.engine.docSize;
+    this.docSize.value = [dw, dh];
+    if (size.preset === 'screen') this.paperSize.value = { preset: 'screen', w: dw, h: dh };
     this.navigation = new Navigation(this.engine, canvas, () => this.stylusOnly.peek().on);
     setupIosUndoBridge();
     bindIosUndoBridge({
