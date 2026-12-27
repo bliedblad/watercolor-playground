@@ -10,8 +10,12 @@ function walk(dir: string, base: string, out: string[]) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const abs = path.join(dir, entry.name);
     const rel = path.relative(base, abs).split(path.sep).join('/');
-    if (entry.isDirectory()) walk(abs, base, out);
-    else if (!SKIP.has(rel) && !rel.endsWith('.map')) out.push(rel);
+    if (entry.isDirectory()) {
+      // curated gallery assets stay network-fetched; never bloat the install-time precache
+      if (rel === 'line-art' || rel.startsWith('line-art/')) continue;
+      walk(abs, base, out);
+    }
+    else if (!SKIP.has(rel) && !rel.endsWith('.map') && !rel.startsWith('line-art/')) out.push(rel);
   }
 }
 
@@ -68,6 +72,10 @@ function isServiceWorkerScript(url) {
 
 function isRuntimeAsset(url) {
   return RUNTIME.some((file) => url.pathname.endsWith('/' + file.replace(/^\\.\\//, '')));
+}
+
+function isLineArtAsset(url) {
+  return url.pathname.includes('/line-art/');
 }
 
 self.addEventListener('install', (event) => {
@@ -158,7 +166,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (!isAppNavigation(url)) return;
-  if (isServiceWorkerScript(url) || isVersionManifest(url)) {
+  if (isServiceWorkerScript(url) || isVersionManifest(url) || isLineArtAsset(url)) {
     event.respondWith(networkOnly(request));
     return;
   }

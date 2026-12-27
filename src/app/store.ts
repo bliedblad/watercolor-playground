@@ -10,6 +10,7 @@ import { HAND_IDLE, type HandCursor, type HandStatus } from '../hand/types';
 import { customEntry, findPaletteEntry, isThemeId, PALETTE, themeById, type PaletteEntry, type ThemeId } from '../palette';
 import { isProjectFile, type ProjectData } from '../project/format';
 import { ProjectStore } from '../project/ProjectStore';
+import { CuratedGalleryStore } from '../lineart/gallery/CuratedGalleryStore';
 import { LineArtStore } from '../lineart/LineArtStore';
 import { decodeImage, isRasterFile } from '../reference/decode';
 import { ReferenceStore } from '../reference/ReferenceStore';
@@ -201,6 +202,11 @@ export class AppStore {
   readonly panelTools = new Map<string, { def: PanelToolDef; tool: PanelTool }>();
   readonly reference: ReferenceStore;
   readonly lineArt: LineArtStore;
+  readonly curatedGallery: CuratedGalleryStore;
+  /** Keep Reference and Line Art on the same rectangle so a curated pair stays pixel-aligned. */
+  readonly placementLinked = signal(false);
+  /** True after the user turns linking off, until a new pair is loaded. */
+  private placementLinkTouched = false;
   /** Which tab of the Ref popover is showing. */
   readonly refTab = signal<'reference' | 'lineart'>('reference');
   readonly exporter: ExportStore;
@@ -249,6 +255,14 @@ export class AppStore {
     for (const def of PANEL_TOOLS) this.panelTools.set(def.id, { def, tool: def.create(ctx) });
     this.reference = new ReferenceStore(this.engine);
     this.lineArt = new LineArtStore(this.engine);
+    this.curatedGallery = new CuratedGalleryStore(this);
+    this.reference.bindPlacement(() => this.placementLinked.peek(), () => this.lineArt);
+    this.lineArt.bindPlacement(() => this.placementLinked.peek(), () => this.reference);
+    effect(() => {
+      this.reference.has.value;
+      this.lineArt.has.value;
+      this.syncPlacementLink();
+    });
     this.exporter = new ExportStore(this.engine, () => this.paper.peek().name);
     this.project = new ProjectStore(this);
     this.gallery = new GalleryStore(this);
@@ -394,6 +408,59 @@ export class AppStore {
     if (this.paperLook.peek().texture !== d.paperStrength) this.paperLook.value = { texture: d.paperStrength };
     this.reference.syncFrom(d.reference);
     this.lineArt.syncFrom(d.lineArt);
+    this.syncPlacementLink();
+  }
+
+  /** Default linking on when both layers exist with the same aspect, unless the user unlinked them. */
+  syncPlacementLink() {
+    const both = this.reference.has.peek() && this.lineArt.has.peek();
+    if (!both) {
+      this.placementLinked.value = false;
+      this.placementLinkTouched = false;
+      return;
+    }
+    if (this.placementLinkTouched) return;
+    const a = this.engine.referenceAspect, b = this.engine.lineArtAspect;
+    this.placementLinked.value = a > 0 && b > 0 && Math.abs(a - b) < 0.02;
+  }
+
+  setPlacementLinked(on: boolean) {
+    this.placementLinkTouched = true;
+    this.placementLinked.value = on && this.reference.has.peek() && this.lineArt.has.peek();
+    if (this.placementLinked.peek()) {
+      this.engine.lineArtRect = { ...this.engine.referenceRect };
+      this.lineArt.syncRect();
+    }
+  }
+
+  /** Load a curated reference + line-art pair with identical fitted placement. */
+  async loadCuratedPair(reference: Blob, lineArt: Blob, title: string): Promise<boolean> {
+    try {
+      const [refBmp, lineBmp] = await Promise.all([decodeImage(reference), decodeImage(lineArt)]);
+      this.reference.stopAdjust();
+      this.lineArt.stopAdjust();
+      this.engine.setReference(refBmp);
+      this.engine.setLineArt(lineBmp);
+      this.engine.lineArtRect = { ...this.engine.referenceRect };
+      refBmp.close();
+      lineBmp.close();
+      this.reference.has.value = true;
+      this.lineArt.has.value = true;
+      this.reference.syncRect();
+      this.lineArt.syncRect();
+      this.reference.forFill.value = false;
+      this.reference.askFill.value = false;
+      if (!this.reference.visible) this.reference.setVisible(true);
+      if (!this.lineArt.visible) this.lineArt.setVisible(true);
+      this.placementLinkTouched = false;
+      this.placementLinked.value = true;
+      this.closePopovers();
+      showToast(`${title} loaded`);
+      return true;
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Could not load that gallery pair');
+      return false;
+    }
   }
 
   cycleBrush(dir: 1 | -1) {
@@ -666,6 +733,7 @@ export class AppStore {
 
   /** Escape: the most transient thing goes first. */
   escape() {
+    if (this.curatedGallery.open.peek()) { this.curatedGallery.hide(); return; }
     if (this.confirmClear.peek()) { this.cancelClear(); return; }
     if (this.dropped.peek()) { this.closeDrop(); return; }
     if (this.reference.askFill.peek()) { this.reference.useForFill(false); return; }

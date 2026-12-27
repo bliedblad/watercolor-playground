@@ -9,7 +9,9 @@ import { PaperPanel } from '../components/PaperPanel';
 import { SettingsPanel } from '../components/SettingsPanel';
 import { ZoomControl } from '../components/ZoomControl';
 import { ExportPanel } from '../export/ExportPanel';
+import { GalleryPanel } from '../lineart/gallery/GalleryPanel';
 import { ReferencePanel } from '../reference/ReferencePanel';
+import { ReferencePeek } from '../reference/ReferencePeek';
 import { RefFrame } from '../reference/RefFrame';
 import { AppContext, useApp } from './context';
 import { useKeyboard } from './keyboard';
@@ -32,7 +34,7 @@ function Chrome() {
     const away = (e: PointerEvent) => {
       const node = e.target;
       const el = node instanceof Element ? node : node instanceof Node ? node.parentElement : null;
-      if (el?.closest('.actions, .popover, .settings')) return;
+      if (el?.closest('.actions, .popover, .settings, .gallery-backdrop, .ref-peek')) return;
       app.closePopovers();
     };
     window.addEventListener('pointerdown', away);
@@ -42,6 +44,8 @@ function Chrome() {
     <ActionBar />
     <SettingsPanel />
     <ReferencePanel />
+    <GalleryPanel />
+    <ReferencePeek />
     <PaperPanel />
     <HistoryPanel />
     <ExportPanel />
