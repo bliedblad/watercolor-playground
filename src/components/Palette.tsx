@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 import { useApp } from '../app/context';
 import { ENGINE_TOOLS, PANEL_TOOLS } from '../app/registry';
+import { showToast } from '../app/toast';
 import { mixToHex } from '../engine/spectral';
 import { customEntry, THEMES, type PaletteEntry } from '../palette';
 import { Icon } from '../ui/Icon';
@@ -29,18 +30,6 @@ export function Palette() {
   const themes = app.themesOpen.value;
   const themeId = app.theme.value.id;
   const root = useRef<HTMLDivElement>(null);
-  const [balloon, setBalloon] = useState<string | null>(null);
-  const [balloonOn, setBalloonOn] = useState(false);
-  const balloonTimer = useRef(0);
-
-  const showColorName = (name: string) => {
-    setBalloon(name);
-    setBalloonOn(true);
-    window.clearTimeout(balloonTimer.current);
-    balloonTimer.current = window.setTimeout(() => setBalloonOn(false), 1400);
-  };
-
-  useEffect(() => () => window.clearTimeout(balloonTimer.current), []);
 
   useEffect(() => {
     if (!themes) return;
@@ -56,7 +45,6 @@ export function Palette() {
   return (
     <>
       <ToolFlyout />
-      {balloon && <div class={`color-balloon${balloonOn ? ' on' : ''}`} aria-live="polite">{balloon}</div>}
       <Panel class="palette palette-bar" role="complementary" label="Color bar">
         <div class="palette-cluster" ref={root}>
           <button type="button" class={`tool-btn${flyout ? ' on' : ''}`} title="Tools" aria-label={`${tool.label} tool`}
@@ -70,7 +58,7 @@ export function Palette() {
                 const on = e.name === current.name && e.hex.toLowerCase() === current.hex.toLowerCase();
                 return <button key={`${e.name}-${e.hex}`} class={`swatch${on ? ' on' : ''}`} role="option" aria-selected={on}
                   title={e.name + shortcut(i, palette.length - 1)}
-                  style={{ background: swatchBackground(e) }} onClick={() => { app.choose(e); showColorName(e.name); }} />;
+                  style={{ background: swatchBackground(e) }} onClick={() => { app.choose(e); showToast(e.name); }} />;
               })}
             </div>
             <label class={`swatch custom color-wheel${custom ? ' on' : ''}`} title="Custom pigment"
@@ -78,7 +66,7 @@ export function Palette() {
               <input type="color" value={current.hex} onInput={e => {
                 const next = customEntry((e.currentTarget as HTMLInputElement).value);
                 app.choose(next);
-                showColorName(next.name);
+                showToast(next.name);
               }} />
             </label>
           </div>
@@ -90,6 +78,7 @@ export function Palette() {
               <path d="M11 12.2l6.2 1.8a2 2 0 0 1 1.3 2.5l-.8 2.6a2 2 0 0 1-2.5 1.3L11 19"/>
               <circle cx="7.5" cy="15.8" r="0.9" fill="currentColor" stroke="none"/>
             </svg>
+            <span>Color Theme</span>
           </button>
           <div class="themes-pop" hidden={!themes} role="dialog" aria-label="Color Themes">
             {THEMES.map(t => (
