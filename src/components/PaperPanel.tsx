@@ -39,7 +39,7 @@ function SizeSection() {
   const app = useApp();
   const open = app.popover.value === 'paper';
   const [dw, dh] = app.docSize.value;
-  resizeTick.value;   // "Screen" follows the window
+  resizeTick.value;   // Screen's apply target follows the window; the live sheet does not
   const [preset, setPreset] = useState(app.paperSize.peek().preset);
   const [portrait, setPortrait] = useState(dh > dw);
   const [custom, setCustom] = useState<[number, number]>([dw, dh]);
@@ -101,7 +101,8 @@ function SizeSection() {
       <span>Size · {dw} × {dh} px</span>
       <div class="sizes" role="radiogroup" aria-label="Paper size">
         {PAPER_SIZES.map(p => {
-          const [pw, ph] = p.id === 'screen' ? app.engine.screenSize : turn(p.w, p.h, portrait);
+          const lockedScreen = p.id === 'screen' && app.paperSize.value.preset === 'screen';
+          const [pw, ph] = lockedScreen ? [dw, dh] : p.id === 'screen' ? app.engine.screenSize : turn(p.w, p.h, portrait);
           return (
             <button key={p.id} role="radio" aria-checked={p.id === preset} class={p.id === preset ? 'on' : ''} title={p.hint} onClick={() => pick(p.id)}>
               <b>{p.name}</b><i>{p.id === 'custom' ? 'W × H' : `${pw} × ${ph}`}</i>

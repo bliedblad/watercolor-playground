@@ -13,7 +13,7 @@ import { ReferencePanel } from '../reference/ReferencePanel';
 import { RefFrame } from '../reference/RefFrame';
 import { AppContext, useApp } from './context';
 import { useKeyboard } from './keyboard';
-import { bumpResize } from './resize';
+import { bindViewportResize, bumpResize } from './resize';
 import type { AppStore } from './store';
 
 /** Everything but the paper: toolbars, panels and overlays. Rendered once the engine exists. */
@@ -25,8 +25,7 @@ function Chrome() {
     const onResize = () => { app.resize(); bumpResize(); };
     // the engine first fits before the header and footer exist; refit once chrome is in the DOM
     onResize();
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    return bindViewportResize(onResize);
   }, [app]);
   useEffect(() => {
     if (popover === null) return;

@@ -41,7 +41,7 @@ export function linearRGB(hex: string): [number, number, number] {
   return [f((n >> 16) & 255), f((n >> 8) & 255), f(n & 255)];
 }
 
-/** Sheet sizes in pixels (landscape; the orientation switch turns them). `screen` follows the window. */
+/** Sheet sizes in pixels (landscape; the orientation switch turns them). `screen` is measured from the window when the sheet is created or applied. */
 export interface PaperSize { id: string; name: string; w: number; h: number; hint: string }
 
 export const PAPER_SIZES: PaperSize[] = [
