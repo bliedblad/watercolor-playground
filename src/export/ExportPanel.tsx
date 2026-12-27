@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import { useApp } from '../app/context';
 import { PROJECT_EXT } from '../project/format';
 import { Icon } from '../ui/Icon';
-import { Panel, PanelHead } from '../ui/Panel';
+import { Panel } from '../ui/Panel';
 import { Seg } from '../ui/Seg';
 import { Slider } from '../ui/Slider';
 import { BACKGROUNDS, FORMATS } from './ExportStore';
@@ -25,8 +25,8 @@ export function ExportPanel() {
   useEffect(() => { if (open) void gallery.refresh(); }, [open, gallery]);
   return (
     <Panel class="popover export" open={open} role="dialog" label="File">
-      <PanelHead title="File" sub={`${w} × ${h} px, the size of the sheet. The reference image is never included.`} />
       <div class="field export-image"><span>Export image</span>
+        <p class="sub">{`Download or share this artwork. ${w} × ${h} px; reference image is never included.`}</p>
         <div class="field"><span>Background</span>
           <Seg value={s.background} onChange={background => ex.set({ background })}
             options={BACKGROUNDS.map(b => ({ ...b, disabled: b.id === 'transparent' && s.format === 'jpeg' }))} />
@@ -74,7 +74,7 @@ export function ExportPanel() {
                 </div>
               ))}
             </div>
-          : <p class="note">Saved paintings appear here after you tap Save to Gallery.</p>}
+          : <p class="note">Saved artwork appears here after you tap Save to Gallery.</p>}
       </div>
       <input ref={file} type="file" accept={`.${PROJECT_EXT}`} hidden onChange={e => {
         const el = e.currentTarget as HTMLInputElement, f = el.files?.[0];
