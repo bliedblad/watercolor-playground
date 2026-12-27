@@ -110,8 +110,14 @@ export function ToolFlyout() {
                 <Icon name={t.icon} size={22} /><span>{t.label}</span>
               </button>
             ))}
-            <button class="tool-pick" title="Dry sheet (D): immediately dry all wet paint so the next wash glazes cleanly on top"
-              onClick={() => { app.dry(); showToast('Sheet dried'); }}>
+            <button type="button" class="tool-pick tool-action" title="Dry sheet (D): immediately dry all wet paint so the next wash glazes cleanly on top"
+              onPointerDown={e => e.preventDefault()}
+              onMouseDown={e => e.preventDefault()}
+              onClick={e => {
+                app.dry();
+                showToast('Sheet dried');
+                (e.currentTarget as HTMLButtonElement).blur();
+              }}>
               <Icon name="dry" size={22} /><span>Dry</span>
             </button>
           </div>
