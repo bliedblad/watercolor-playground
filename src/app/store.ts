@@ -160,7 +160,7 @@ export class AppStore {
   readonly palette = computed(() => themeById(this.theme.value.id).entries);
   readonly current = signal<PaletteEntry>(findPaletteEntry(storedString.get(PIGMENT_KEY) ?? '', themeById(storedThemeId()).entries) ?? PALETTE[5]);
   readonly previous = signal<PaletteEntry>(PALETTE[0]);
-  /** Finger `touch` on the glass never paints. Pencil, mouse, and camera hand tracking still do. Fresh launches default to on. */
+  /** Finger `touch` on the glass never paints. Pencil, mouse, and camera hand tracking still do. When off, a finger paints with the selected tool. Fresh launches default to on. */
   readonly stylusOnly = persisted(STYLUS_KEY, { on: true }, v => ({ on: v.on !== false }));
   readonly builtIn: Brush[] = BRUSH_PRESETS.map(p => buildBrush(p));
   readonly customs = signal<Brush[]>([]);

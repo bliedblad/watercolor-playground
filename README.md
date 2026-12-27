@@ -47,7 +47,7 @@ You can also turn any PNG, JPG or HEIC into a brush: choose **Import texture…*
 4. Press **Dry** (D) when you want to glaze over a layer without disturbing it.
 5. Open **File** to download or share your painting, or press **S** to download with the last export settings.
 
-With a stylus, pressure changes the stroke. The barrel button switches to water and the eraser end lifts paint. On an iPad, once you have used an Apple Pencil, your finger becomes the water brush.
+With a stylus, pressure changes the stroke. The barrel button switches to water and the eraser end lifts paint. **Settings → Stylus** defaults to On, so a finger pans the sheet instead of painting. Turn it Off to paint with a finger using the selected tool and pigment.
 
 ### Keyboard shortcuts
 

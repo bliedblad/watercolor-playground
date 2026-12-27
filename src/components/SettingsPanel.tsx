@@ -13,7 +13,7 @@ export function SettingsPanel() {
           value={app.handEnabled.value} onChange={v => void app.setHandMode(v)} />
       </div>
       {app.handStatus.value === 'loading' && <span class="note">Starting the camera and loading the hand model…</span>}
-      <div class="slider hand-row" title="Ignore finger touches on the screen so pinch, pan, and a resting palm never leave stray marks. Apple Pencil, mouse, and camera hand tracking still paint.">
+      <div class="slider hand-row" title="On: ignore finger touches so pinch, pan, and a resting palm never leave stray marks. Off: a finger paints with the selected tool and pigment. Apple Pencil, mouse, and camera hand tracking still paint.">
         <span>Stylus</span>
         <Seg label="Stylus only" options={[{ id: false, label: 'Off' }, { id: true, label: 'On' }]}
           value={app.stylusOnly.value.on} onChange={v => app.setStylusOnly(v)} />
