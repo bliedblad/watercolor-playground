@@ -1,6 +1,6 @@
 import { computed, effect, signal } from '@preact/signals';
 import { BRUSH_PRESETS, buildBrush, type Brush } from '../engine/brushes';
-import { clampDocSize, DEFAULT_PARAMS, MAX_ZOOM, MIN_ZOOM, WatercolorEngine, type DocState, type DocumentSnapshot, type Params, type Tool } from '../engine/Engine';
+import { clampDocSize, DEFAULT_PARAMS, MAX_ZOOM, MIN_ZOOM, WatercolorEngine, type DocState, type DocumentSnapshot, type Params, type RefRect, type Tool } from '../engine/Engine';
 import type { StepInfo } from '../engine/history';
 import { DEFAULT_PAPER, PAPER_SIZES, PAPERS, type PaperPreset } from '../engine/papers';
 import { ExportStore } from '../export/ExportStore';
@@ -13,7 +13,8 @@ import { ProjectStore } from '../project/ProjectStore';
 import { CuratedGalleryStore } from '../lineart/gallery/CuratedGalleryStore';
 import { LineArtStore } from '../lineart/LineArtStore';
 import { decodeImage, isRasterFile } from '../reference/decode';
-import { ReferenceStore } from '../reference/ReferenceStore';
+import { ReferenceStore, type PlacementLock } from '../reference/ReferenceStore';
+import { containInBox, fittedRect, mapRect, sameSize, unionRect } from '../reference/placement';
 import type { ShapeStore } from '../shapes/ShapeStore';
 import type { TextStore } from '../text/TextStore';
 import { isSvgFile } from '../shapes/svgImport';
@@ -203,12 +204,11 @@ export class AppStore {
   readonly reference: ReferenceStore;
   readonly lineArt: LineArtStore;
   readonly curatedGallery: CuratedGalleryStore;
-  /** Keep Reference and Line Art on the same rectangle so a curated pair stays pixel-aligned. */
-  readonly placementLinked = signal(false);
-  /** True after the user turns linking off, until a new pair is loaded. */
-  private placementLinkTouched = false;
-  /** Which tab of the Ref popover is showing. */
-  readonly refTab = signal<'reference' | 'lineart'>('reference');
+  /** Prevents linked rect updates from bouncing between Reference and Line Art. */
+  private readonly placementLock: PlacementLock = { syncing: false };
+  private layerGestureStart: { frame: RefRect; reference: RefRect; lineArt: RefRect } | null = null;
+  /** True while the shared Move frame is up. */
+  readonly layersAdjusting = computed(() => this.reference.adjusting.value || this.lineArt.adjusting.value);
   readonly exporter: ExportStore;
   readonly gallery: GalleryStore;
   readonly project: ProjectStore;
@@ -256,15 +256,10 @@ export class AppStore {
     this.reference = new ReferenceStore(this.engine);
     this.lineArt = new LineArtStore(this.engine);
     this.curatedGallery = new CuratedGalleryStore(this);
-    this.reference.bindPlacement(() => this.placementLinked.peek(), () => this.lineArt);
-    this.lineArt.bindPlacement(() => this.placementLinked.peek(), () => this.reference);
+    this.reference.bindPlacement(() => this.lineArt, this.placementLock);
+    this.lineArt.bindPlacement(() => this.reference, this.placementLock);
     this.reference.bindFillPartner(() => this.lineArt);
     this.lineArt.bindFillPartner(() => this.reference);
-    effect(() => {
-      this.reference.has.value;
-      this.lineArt.has.value;
-      this.syncPlacementLink();
-    });
     this.exporter = new ExportStore(this.engine, () => this.paper.peek().name);
     this.project = new ProjectStore(this);
     this.gallery = new GalleryStore(this);
@@ -408,31 +403,114 @@ export class AppStore {
     const p = PAPERS.find(x => x.id === d.paperId) ?? DEFAULT_PAPER;
     if (p.id !== this.paper.peek().id) this.paper.value = p;
     if (this.paperLook.peek().texture !== d.paperStrength) this.paperLook.value = { texture: d.paperStrength };
+    this.placementLock.syncing = true;
     this.reference.syncFrom(d.reference);
     this.lineArt.syncFrom(d.lineArt);
-    this.syncPlacementLink();
+    this.placementLock.syncing = false;
   }
 
-  /** Default linking on when both layers exist with the same aspect, unless the user unlinked them. */
-  syncPlacementLink() {
-    const both = this.reference.has.peek() && this.lineArt.has.peek();
-    if (!both) {
-      this.placementLinked.value = false;
-      this.placementLinkTouched = false;
-      return;
-    }
-    if (this.placementLinkTouched) return;
-    const a = this.engine.referenceAspect, b = this.engine.lineArtAspect;
-    this.placementLinked.value = a > 0 && b > 0 && Math.abs(a - b) < 0.02;
+  /** Import a reference image and lock it to any line art already on the paper. */
+  async importReference(file: File) {
+    this.placementLock.syncing = true;
+    const ok = await this.reference.load(file);
+    this.placementLock.syncing = false;
+    if (ok) this.alignImportedLayer('reference');
   }
 
-  setPlacementLinked(on: boolean) {
-    this.placementLinkTouched = true;
-    this.placementLinked.value = on && this.reference.has.peek() && this.lineArt.has.peek();
-    if (this.placementLinked.peek()) {
-      this.engine.lineArtRect = { ...this.engine.referenceRect };
-      this.lineArt.syncRect();
+  /** Import line art and lock it to any reference already on the paper. */
+  async importLineArt(file: File) {
+    this.placementLock.syncing = true;
+    const ok = await this.lineArt.load(file);
+    this.placementLock.syncing = false;
+    if (ok) this.alignImportedLayer('lineart');
+  }
+
+  /** After a custom import, match or contain the new layer against the existing one. */
+  private alignImportedLayer(which: 'reference' | 'lineart') {
+    const otherHas = which === 'reference' ? this.lineArt.has.peek() : this.reference.has.peek();
+    if (!otherHas) return;
+    const incoming = which === 'reference' ? this.engine.referenceImage() : this.engine.lineArtImage();
+    const existing = which === 'reference' ? this.engine.lineArtImage() : this.engine.referenceImage();
+    const existingRect = which === 'reference' ? this.engine.lineArtRect : this.engine.referenceRect;
+    this.placementLock.syncing = true;
+    if (sameSize(incoming, existing)) {
+      if (which === 'reference') this.engine.referenceRect = { ...existingRect };
+      else this.engine.lineArtRect = { ...existingRect };
+    } else {
+      const aspect = which === 'reference' ? this.engine.referenceAspect : this.engine.lineArtAspect;
+      const next = containInBox(existingRect, aspect, this.engine.aspect);
+      if (which === 'reference') this.engine.referenceRect = next;
+      else this.engine.lineArtRect = next;
+      showToast('Different image size — centered and scaled to match');
     }
+    this.reference.syncRect();
+    this.lineArt.syncRect();
+    this.placementLock.syncing = false;
+  }
+
+  setLayersAdjusting(on: boolean) {
+    if (on) {
+      this.reference.stopAdjust();
+      this.lineArt.stopAdjust();
+      if (this.reference.has.peek()) this.reference.setAdjust(true);
+      if (this.lineArt.has.peek()) this.lineArt.setAdjust(true);
+    } else {
+      this.reference.stopAdjust();
+      this.lineArt.stopAdjust();
+    }
+  }
+
+  layerFrameRect() {
+    if (this.reference.has.peek() && this.lineArt.has.peek()) return unionRect(this.reference.rect.peek(), this.lineArt.rect.peek());
+    if (this.lineArt.has.peek()) return this.lineArt.rect.peek();
+    return this.reference.rect.peek();
+  }
+
+  beginLayerGesture() {
+    this.layerGestureStart = {
+      frame: this.layerFrameRect(),
+      reference: { ...this.reference.rect.peek() },
+      lineArt: { ...this.lineArt.rect.peek() },
+    };
+    if (this.reference.has.peek()) this.reference.beginGesture();
+    if (this.lineArt.has.peek()) this.lineArt.beginGesture();
+  }
+
+  applyLayerFrame(next: RefRect, from: RefRect) {
+    const start = this.layerGestureStart;
+    const origin = start?.frame ?? from;
+    this.placementLock.syncing = true;
+    if (this.reference.has.peek()) this.reference.rect.value = mapRect(start?.reference ?? this.reference.rect.peek(), origin, next);
+    if (this.lineArt.has.peek()) this.lineArt.rect.value = mapRect(start?.lineArt ?? this.lineArt.rect.peek(), origin, next);
+    this.placementLock.syncing = false;
+  }
+
+  endLayerGesture(label: string) {
+    this.layerGestureStart = null;
+    if (this.reference.has.peek()) this.reference.endGesture(label);
+    else if (this.lineArt.has.peek()) this.lineArt.endGesture(label);
+  }
+
+  /** Fit whichever layers are loaded, keeping Reference and Line Art locked together. */
+  fitLayers() {
+    if (!this.reference.has.peek() && !this.lineArt.has.peek()) return;
+    const before = this.engine.documentState;
+    this.placementLock.syncing = true;
+    if (this.reference.has.peek() && this.lineArt.has.peek()) {
+      const outer = unionRect(this.engine.referenceRect, this.engine.lineArtRect);
+      const aspect = (outer.w / outer.h) * this.engine.aspect;
+      const fitted = fittedRect(aspect, this.engine.aspect);
+      this.engine.referenceRect = mapRect(this.engine.referenceRect, outer, fitted);
+      this.engine.lineArtRect = mapRect(this.engine.lineArtRect, outer, fitted);
+    } else if (this.reference.has.peek()) {
+      this.engine.fitReference();
+    } else {
+      this.engine.fitLineArt();
+    }
+    this.reference.syncRect();
+    this.lineArt.syncRect();
+    this.placementLock.syncing = false;
+    this.engine.recordChange(this.reference.has.peek() ? 'reference' : 'lineart', 'Layers fitted', before);
   }
 
   /** Load a curated reference + line-art pair with identical fitted placement. */
@@ -441,6 +519,7 @@ export class AppStore {
       const [refBmp, lineBmp] = await Promise.all([decodeImage(reference), decodeImage(lineArt)]);
       this.reference.stopAdjust();
       this.lineArt.stopAdjust();
+      this.placementLock.syncing = true;
       this.engine.setReference(refBmp);
       this.engine.setLineArt(lineBmp);
       this.engine.lineArtRect = { ...this.engine.referenceRect };
@@ -450,13 +529,12 @@ export class AppStore {
       this.lineArt.has.value = true;
       this.reference.syncRect();
       this.lineArt.syncRect();
+      this.placementLock.syncing = false;
       this.reference.forFill.value = false;
       this.reference.askFill.value = false;
       this.lineArt.forFill.value = true;
       if (!this.reference.visible) this.reference.setVisible(true);
       if (!this.lineArt.visible) this.lineArt.setVisible(true);
-      this.placementLinkTouched = false;
-      this.placementLinked.value = true;
       this.closePopovers();
       showToast(`${title} loaded`);
       return true;
@@ -522,13 +600,9 @@ export class AppStore {
     const d = this.dropped.peek();
     this.dropped.value = null;
     if (!d) return;
-    if (as === 'reference') {
-      this.refTab.value = 'reference';
-      void this.reference.load(d.file);
-    } else if (as === 'lineart') {
-      this.refTab.value = 'lineart';
-      void this.lineArt.load(d.file);
-    } else void this.importTexture(d.file);
+    if (as === 'reference') void this.importReference(d.file);
+    else if (as === 'lineart') void this.importLineArt(d.file);
+    else void this.importTexture(d.file);
   }
 
   closeDrop() { this.dropped.value = null; }

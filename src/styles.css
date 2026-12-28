@@ -903,6 +903,12 @@ body.space-pan .cursor, body.panning .cursor { opacity: 0 !important; }
 .ref-peek span { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; }
 .ref-peek.on { background: rgba(42, 42, 51, 0.88); color: #f6f3ec; }
 .popover.reference .gallery-entry { align-self: stretch; justify-content: center; }
+.popover.reference { overscroll-behavior: contain; }
+.ref-section {
+  display: flex; flex-direction: column; gap: 8px;
+  padding-top: 8px; border-top: 1px solid var(--line);
+}
+.ref-shared { margin-top: 2px; }
 
 .switch-row {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;

@@ -3,6 +3,8 @@ import type { DocState, RefRect, WatercolorEngine } from '../engine/Engine';
 import { persisted } from '../app/persisted';
 import { showToast } from '../app/toast';
 import { decodeImage } from '../reference/decode';
+import { mapRect, rectsClose } from '../reference/placement';
+import type { PlacementLock } from '../reference/ReferenceStore';
 
 // Ink lines shown on top of the paint. Tools never touch this layer; it is exported
 // with the artwork. While adjusting, a frame over it moves and scales, and painting pauses.
@@ -28,9 +30,10 @@ export class LineArtStore {
   readonly forFill = signal(false);
   /** Document state when the current move / scale / opacity gesture began. */
   private before: DocState | null = null;
-  /** When placement is linked, keep the reference rectangle in step with this one. */
+  /** Keep the reference rectangle in step with this one whenever both layers exist. */
   private linkedPartner: (() => { has: { peek(): boolean }; rect: { peek(): RefRect; value: RefRect } } | null) | null = null;
-  private isLinked: (() => boolean) | null = null;
+  private placementLock: PlacementLock | null = null;
+  private lastRect: RefRect = { x: 0, y: 0, w: 1, h: 1 };
   /** The other tracing layer, so turning this on turns that one off. */
   private fillPartner: (() => { forFill: { value: boolean } } | null) | null = null;
 
@@ -48,10 +51,14 @@ export class LineArtStore {
       const r = this.rect.value;
       engine.lineArtRect = r;
       const partner = this.linkedPartner?.();
-      if (!this.isLinked?.() || !partner?.has.peek()) return;
-      engine.referenceRect = r;
-      const p = partner.rect.peek();
-      if (p.x !== r.x || p.y !== r.y || p.w !== r.w || p.h !== r.h) partner.rect.value = { ...r };
+      if (this.placementLock?.syncing || !partner?.has.peek()) { this.lastRect = { ...r }; return; }
+      const prev = this.lastRect;
+      this.lastRect = { ...r };
+      if (rectsClose(prev, r) || prev.w === 0 || prev.h === 0) return;
+      const next = mapRect(partner.rect.peek(), prev, r);
+      this.placementLock && (this.placementLock.syncing = true);
+      partner.rect.value = next;
+      if (this.placementLock) this.placementLock.syncing = false;
     });
     effect(() => { engine.lineArtForFill = this.has.value && this.forFill.value; });
   }
@@ -59,9 +66,9 @@ export class LineArtStore {
   get visible() { return this.stored.value.visible; }
   get opacity() { return this.stored.value.opacity; }
 
-  bindPlacement(isLinked: () => boolean, partner: () => { has: { peek(): boolean }; rect: { peek(): RefRect; value: RefRect } } | null) {
-    this.isLinked = isLinked;
+  bindPlacement(partner: () => { has: { peek(): boolean }; rect: { peek(): RefRect; value: RefRect } } | null, lock: PlacementLock) {
     this.linkedPartner = partner;
+    this.placementLock = lock;
   }
 
   bindFillPartner(partner: () => { forFill: { value: boolean } } | null) {
@@ -73,11 +80,6 @@ export class LineArtStore {
     const before = this.engine.documentState;
     this.engine.fitLineArt();
     this.syncRect();
-    const partner = this.linkedPartner?.();
-    if (this.isLinked?.() && partner?.has.peek()) {
-      this.engine.referenceRect = { ...this.engine.lineArtRect };
-      partner.rect.value = { ...this.engine.lineArtRect };
-    }
     this.engine.recordChange('lineart', 'Line art fitted', before);
   }
 
@@ -118,6 +120,7 @@ export class LineArtStore {
     if (has !== this.has.peek()) { this.has.value = has; if (!has) { this.forFill.value = false; this.setAdjust(false); } }
     const c = this.rect.peek();
     if (c.x !== r.rect.x || c.y !== r.rect.y || c.w !== r.rect.w || c.h !== r.rect.h) this.rect.value = { ...r.rect };
+    this.lastRect = { ...r.rect };
     const s = this.stored.peek();
     if (s.opacity !== r.opacity || s.visible !== r.visible || s.blend !== 'multiply') {
       this.stored.value = { opacity: r.opacity, visible: r.visible, blend: 'multiply' };
@@ -153,7 +156,7 @@ export class LineArtStore {
   }
 
   /** Pull the placement back from the engine (after it fitted or re-created the document). */
-  syncRect() { this.rect.value = this.engine.lineArtRect; }
+  syncRect() { this.rect.value = this.engine.lineArtRect; this.lastRect = { ...this.engine.lineArtRect }; }
 
   async load(file: File): Promise<boolean> {
     try {

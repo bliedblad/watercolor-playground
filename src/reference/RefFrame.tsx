@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { useApp } from '../app/context';
 import { resizeTick, viewTick } from '../app/resize';
+import type { RefRect } from '../engine/Engine';
 
 const MIN_PX = 24;   // smallest the reference can be scaled to, in CSS px
 
@@ -21,18 +22,18 @@ function scaleAbout(b: Box, s: number, cx: number, cy: number): Box {
 /** The reference or line-art move / scale frame: drag to move, corners / wheel / pinch to scale. */
 export function RefFrame() {
   const app = useApp();
-  const lineOn = app.lineArt.adjusting.value && app.lineArt.has.value;
-  const ref = lineOn ? app.lineArt : app.reference;
-  const moveLabel = lineOn ? 'Line art moved' : 'Reference moved';
-  const scaleLabel = lineOn ? 'Line art scaled' : 'Reference scaled';
+  const moveLabel = 'Layers moved';
+  const scaleLabel = 'Layers scaled';
   const { engine } = app;
   const el = useRef<HTMLDivElement>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef<Gesture | null>(null);
+  const gestureFrom = useRef<RefRect | null>(null);
 
-  const show = ref.adjusting.value && ref.has.value;
+  const show = app.layersAdjusting.value && (app.reference.has.value || app.lineArt.has.value);
   resizeTick.value; viewTick.value;   // re-place the frame after a resize, zoom or pan
-  const r = ref.rect.value;
+  app.reference.rect.value; app.lineArt.rect.value;   // follow both layers while they move together
+  const r = app.layerFrameRect();
   const [l, t] = engine.docToClient(r.x, r.y + r.h);
   const [rr, b] = engine.docToClient(r.x + r.w, r.y);
   const box = (): Box => ({ l, t, w: rr - l, h: b - t });
@@ -40,7 +41,7 @@ export function RefFrame() {
   function setBox(bx: Box) {
     const [x0, y0] = engine.clientToDoc(bx.l, bx.t + bx.h);
     const [x1, y1] = engine.clientToDoc(bx.l + bx.w, bx.t);
-    ref.rect.value = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+    app.applyLayerFrame({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, gestureFrom.current ?? app.layerFrameRect());
   }
 
   function beginGesture(corner?: string) {
@@ -61,7 +62,7 @@ export function RefFrame() {
   const onDown = (e: PointerEvent) => {
     e.preventDefault();
     try { el.current!.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
-    if (!pointers.current.size) ref.beginGesture();
+    if (!pointers.current.size) { gestureFrom.current = app.layerFrameRect(); app.beginLayerGesture(); }
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     beginGesture((e.target as HTMLElement).dataset.corner);
   };
@@ -88,7 +89,7 @@ export function RefFrame() {
     const kind = gesture.current?.kind;
     // a pinch that loses a finger carries on as a move with the one left
     if (pointers.current.size) beginGesture();
-    else { gesture.current = null; ref.endGesture(kind === 'move' ? moveLabel : scaleLabel); }
+    else { gesture.current = null; gestureFrom.current = null; app.endLayerGesture(kind === 'move' ? moveLabel : scaleLabel); }
   };
   const wheelTimer = useRef(0);
 
@@ -100,11 +101,11 @@ export function RefFrame() {
       e.preventDefault();
       // trackpad pinches arrive as ctrl+wheel with small deltas
       const s = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015));
-      ref.beginGesture();
+      if (!gestureFrom.current) { gestureFrom.current = app.layerFrameRect(); app.beginLayerGesture(); }
       setBox(scaleAbout(box(), s, e.clientX, e.clientY));
       // a burst of wheel events is one scale
       clearTimeout(wheelTimer.current);
-      wheelTimer.current = window.setTimeout(() => ref.endGesture(scaleLabel), 400);
+      wheelTimer.current = window.setTimeout(() => { gestureFrom.current = null; app.endLayerGesture(scaleLabel); }, 400);
     };
     node.addEventListener('wheel', onWheel, { passive: false });
     return () => node.removeEventListener('wheel', onWheel);
