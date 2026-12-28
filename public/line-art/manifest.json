@@ -25,6 +25,159 @@
               "sourceUrl": "https://commons.wikimedia.org/wiki/File:Einstein_1921_by_F_Schmutzer_-_restoration.jpg",
               "license": "Public Domain",
               "source": "Wikimedia Commons"
+            },
+            {
+              "id": "abraham-lincoln",
+              "title": "Abraham Lincoln",
+              "categoryPath": [
+                "portraits",
+                "famous-people"
+              ],
+              "width": 953,
+              "height": 1200,
+              "reference": "portraits/famous-people/abraham-lincoln/reference.jpg",
+              "lineArt": "portraits/famous-people/abraham-lincoln/lineart.png",
+              "thumbnail": "portraits/famous-people/abraham-lincoln/thumb.jpg",
+              "artist": "Alexander Gardner",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_O-77_by_Gardner,_1863.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "marie-curie",
+              "title": "Marie Curie",
+              "categoryPath": [
+                "portraits",
+                "famous-people"
+              ],
+              "width": 883,
+              "height": 1200,
+              "reference": "portraits/famous-people/marie-curie/reference.jpg",
+              "lineArt": "portraits/famous-people/marie-curie/lineart.png",
+              "thumbnail": "portraits/famous-people/marie-curie/thumb.jpg",
+              "artist": "Henri Manuel",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Marie_Curie_c1920.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "nikola-tesla",
+              "title": "Nikola Tesla",
+              "categoryPath": [
+                "portraits",
+                "famous-people"
+              ],
+              "width": 895,
+              "height": 1200,
+              "reference": "portraits/famous-people/nikola-tesla/reference.jpg",
+              "lineArt": "portraits/famous-people/nikola-tesla/lineart.png",
+              "thumbnail": "portraits/famous-people/nikola-tesla/thumb.jpg",
+              "artist": "Napoleon Sarony",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tesla_circa_1890.jpeg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "frederick-douglass",
+              "title": "Frederick Douglass",
+              "categoryPath": [
+                "portraits",
+                "famous-people"
+              ],
+              "width": 836,
+              "height": 1200,
+              "reference": "portraits/famous-people/frederick-douglass/reference.jpg",
+              "lineArt": "portraits/famous-people/frederick-douglass/lineart.png",
+              "thumbnail": "portraits/famous-people/frederick-douglass/thumb.jpg",
+              "artist": "George Kendall Warren",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Frederick_Douglass_(circa_1879).jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "charles-darwin",
+              "title": "Charles Darwin",
+              "categoryPath": [
+                "portraits",
+                "famous-people"
+              ],
+              "width": 912,
+              "height": 1200,
+              "reference": "portraits/famous-people/charles-darwin/reference.jpg",
+              "lineArt": "portraits/famous-people/charles-darwin/lineart.png",
+              "thumbnail": "portraits/famous-people/charles-darwin/thumb.jpg",
+              "artist": "Henry Maull and John Fox",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Charles_Darwin_seated_crop.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "amelia-earhart",
+              "title": "Amelia Earhart",
+              "categoryPath": [
+                "portraits",
+                "famous-people"
+              ],
+              "width": 799,
+              "height": 1200,
+              "reference": "portraits/famous-people/amelia-earhart/reference.jpg",
+              "lineArt": "portraits/famous-people/amelia-earhart/lineart.png",
+              "thumbnail": "portraits/famous-people/amelia-earhart/thumb.jpg",
+              "artist": "Wide World Photos",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Amelia_Earhart,_1928.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "mark-twain",
+              "title": "Mark Twain",
+              "categoryPath": [
+                "portraits",
+                "famous-people"
+              ],
+              "width": 991,
+              "height": 1200,
+              "reference": "portraits/famous-people/mark-twain/reference.jpg",
+              "lineArt": "portraits/famous-people/mark-twain/lineart.png",
+              "thumbnail": "portraits/famous-people/mark-twain/thumb.jpg",
+              "artist": "Library of Congress",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mark_Twain_LCCN2004672770.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "ada-lovelace",
+              "title": "Ada Lovelace",
+              "categoryPath": [
+                "portraits",
+                "famous-people"
+              ],
+              "width": 835,
+              "height": 1200,
+              "reference": "portraits/famous-people/ada-lovelace/reference.jpg",
+              "lineArt": "portraits/famous-people/ada-lovelace/lineart.png",
+              "thumbnail": "portraits/famous-people/ada-lovelace/thumb.jpg",
+              "artist": "Alfred Edward Chalon",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ada_Lovelace_portrait.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "ludwig-van-beethoven",
+              "title": "Ludwig van Beethoven",
+              "categoryPath": [
+                "portraits",
+                "famous-people"
+              ],
+              "width": 998,
+              "height": 1200,
+              "reference": "portraits/famous-people/ludwig-van-beethoven/reference.jpg",
+              "lineArt": "portraits/famous-people/ludwig-van-beethoven/lineart.png",
+              "thumbnail": "portraits/famous-people/ludwig-van-beethoven/thumb.jpg",
+              "artist": "Joseph Karl Stieler",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Beethoven.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
             }
           ]
         }
@@ -37,7 +190,76 @@
         {
           "id": "mountains-and-lakes",
           "label": "Mountains & Lakes",
-          "items": []
+          "items": [
+            {
+              "id": "yosemite-half-dome",
+              "title": "Yosemite Valley and Half Dome",
+              "categoryPath": [
+                "landscapes",
+                "mountains-and-lakes"
+              ],
+              "width": 1200,
+              "height": 900,
+              "reference": "landscapes/mountains-and-lakes/yosemite-half-dome/reference.jpg",
+              "lineArt": "landscapes/mountains-and-lakes/yosemite-half-dome/lineart.png",
+              "thumbnail": "landscapes/mountains-and-lakes/yosemite-half-dome/thumb.jpg",
+              "artist": "Jon Sullivan",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Yosemite_valley_and_half_dome_from_glacier_point.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "grand-teton-snake-river",
+              "title": "The Tetons and the Snake River (Ansel Adams)",
+              "categoryPath": [
+                "landscapes",
+                "mountains-and-lakes"
+              ],
+              "width": 1200,
+              "height": 961,
+              "reference": "landscapes/mountains-and-lakes/grand-teton-snake-river/reference.jpg",
+              "lineArt": "landscapes/mountains-and-lakes/grand-teton-snake-river/lineart.png",
+              "thumbnail": "landscapes/mountains-and-lakes/grand-teton-snake-river/thumb.jpg",
+              "artist": "Ansel Adams",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Adams_The_Tetons_and_the_Snake_River.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "crater-lake",
+              "title": "Crater Lake",
+              "categoryPath": [
+                "landscapes",
+                "mountains-and-lakes"
+              ],
+              "width": 1200,
+              "height": 900,
+              "reference": "landscapes/mountains-and-lakes/crater-lake/reference.jpg",
+              "lineArt": "landscapes/mountains-and-lakes/crater-lake/lineart.png",
+              "thumbnail": "landscapes/mountains-and-lakes/crater-lake/thumb.jpg",
+              "artist": "National Park Service",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Crater_Lake_in_Summer_2,_Crater_Lake_National_Park.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "mount-fuji-lake-ashi",
+              "title": "Mount Fuji from Lake Ashi",
+              "categoryPath": [
+                "landscapes",
+                "mountains-and-lakes"
+              ],
+              "width": 1200,
+              "height": 800,
+              "reference": "landscapes/mountains-and-lakes/mount-fuji-lake-ashi/reference.jpg",
+              "lineArt": "landscapes/mountains-and-lakes/mount-fuji-lake-ashi/lineart.png",
+              "thumbnail": "landscapes/mountains-and-lakes/mount-fuji-lake-ashi/thumb.jpg",
+              "artist": "Quercus acuta",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:View_of_Mount_Fuji_from_Lake_Ashi.jpg",
+              "license": "CC0",
+              "source": "Wikimedia Commons"
+            }
+          ]
         },
         {
           "id": "oceans-and-coasts",
@@ -57,6 +279,40 @@
               "thumbnail": "landscapes/oceans-and-coasts/oregon-coast/thumb.jpg",
               "artist": "Gentry George, U.S. Fish and Wildlife Service",
               "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_scenic_view_of_the_oregon_coast.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "big-sur-coast",
+              "title": "Big Sur Rocky Coastline",
+              "categoryPath": [
+                "landscapes",
+                "oceans-and-coasts"
+              ],
+              "width": 1200,
+              "height": 800,
+              "reference": "landscapes/oceans-and-coasts/big-sur-coast/reference.jpg",
+              "lineArt": "landscapes/oceans-and-coasts/big-sur-coast/lineart.png",
+              "thumbnail": "landscapes/oceans-and-coasts/big-sur-coast/thumb.jpg",
+              "artist": "thomas marban thomas",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rocky_coastline_at_Big_Sur,_CA_(Unsplash).jpg",
+              "license": "CC0",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "heceta-head-lighthouse",
+              "title": "Heceta Head Lighthouse",
+              "categoryPath": [
+                "landscapes",
+                "oceans-and-coasts"
+              ],
+              "width": 1200,
+              "height": 807,
+              "reference": "landscapes/oceans-and-coasts/heceta-head-lighthouse/reference.jpg",
+              "lineArt": "landscapes/oceans-and-coasts/heceta-head-lighthouse/lineart.png",
+              "thumbnail": "landscapes/oceans-and-coasts/heceta-head-lighthouse/thumb.jpg",
+              "artist": "HISE Studios, resized and color corrected by Howcheng",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:HecetaHeadLighthouse.jpg",
               "license": "Public Domain",
               "source": "Wikimedia Commons"
             }
@@ -81,6 +337,40 @@
               "artist": "Free-Photos",
               "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tuscany_landscape_view_skyline.jpg",
               "license": "CC0",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "palouse-rolling-hills",
+              "title": "Palouse Rolling Hills",
+              "categoryPath": [
+                "landscapes",
+                "rolling-hills"
+              ],
+              "width": 1200,
+              "height": 800,
+              "reference": "landscapes/rolling-hills/palouse-rolling-hills/reference.jpg",
+              "lineArt": "landscapes/rolling-hills/palouse-rolling-hills/lineart.png",
+              "thumbnail": "landscapes/rolling-hills/palouse-rolling-hills/thumb.jpg",
+              "artist": "Caleb Riston",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:PalouseFromSteptoeButteMay2023-1.jpg",
+              "license": "CC0",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "english-countryside",
+              "title": "English Countryside (Harold Broadfield Warren)",
+              "categoryPath": [
+                "landscapes",
+                "rolling-hills"
+              ],
+              "width": 1200,
+              "height": 839,
+              "reference": "landscapes/rolling-hills/english-countryside/reference.jpg",
+              "lineArt": "landscapes/rolling-hills/english-countryside/lineart.png",
+              "thumbnail": "landscapes/rolling-hills/english-countryside/thumb.jpg",
+              "artist": "Harold Broadfield Warren",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Warren_English_Countryside_2006.430.jpg",
+              "license": "Public Domain",
               "source": "Wikimedia Commons"
             }
           ]
@@ -111,6 +401,40 @@
               "sourceUrl": "https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Water_Lilies_-_1906,_Ryerson.jpg",
               "license": "Public Domain",
               "source": "Wikimedia Commons"
+            },
+            {
+              "id": "woman-with-a-parasol",
+              "title": "Woman with a Parasol (Claude Monet)",
+              "categoryPath": [
+                "masters",
+                "monet"
+              ],
+              "width": 966,
+              "height": 1200,
+              "reference": "masters/monet/woman-with-a-parasol/reference.jpg",
+              "lineArt": "masters/monet/woman-with-a-parasol/lineart.png",
+              "thumbnail": "masters/monet/woman-with-a-parasol/thumb.jpg",
+              "artist": "Claude Monet",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Claude_Monet_-_Woman_with_a_Parasol_-_Madame_Monet_and_Her_Son_-_Google_Art_Project.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "japanese-footbridge",
+              "title": "The Japanese Footbridge (Claude Monet)",
+              "categoryPath": [
+                "masters",
+                "monet"
+              ],
+              "width": 1200,
+              "height": 968,
+              "reference": "masters/monet/japanese-footbridge/reference.jpg",
+              "lineArt": "masters/monet/japanese-footbridge/lineart.png",
+              "thumbnail": "masters/monet/japanese-footbridge/thumb.jpg",
+              "artist": "Claude Monet",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Claude_Monet,_The_Japanese_Footbridge,_1899,_NGA_74796.jpg",
+              "license": "CC0",
+              "source": "Wikimedia Commons"
             }
           ]
         },
@@ -132,6 +456,132 @@
               "thumbnail": "masters/rembrandt/self-portrait/thumb.jpg",
               "artist": "Rembrandt",
               "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rembrandt_van_Rijn_-_Self-Portrait_-_Google_Art_Project.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "man-in-oriental-costume",
+              "title": "Man in Oriental Costume (Rembrandt)",
+              "categoryPath": [
+                "masters",
+                "rembrandt"
+              ],
+              "width": 977,
+              "height": 1200,
+              "reference": "masters/rembrandt/man-in-oriental-costume/reference.jpg",
+              "lineArt": "masters/rembrandt/man-in-oriental-costume/lineart.png",
+              "thumbnail": "masters/rembrandt/man-in-oriental-costume/thumb.jpg",
+              "artist": "Rembrandt",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Man_in_Oriental_Costume_(%22The_Noble_Slav%22)_MET_DP146479.jpg",
+              "license": "CC0",
+              "source": "Wikimedia Commons"
+            }
+          ]
+        },
+        {
+          "id": "van-gogh",
+          "label": "Vincent van Gogh",
+          "items": [
+            {
+              "id": "starry-night",
+              "title": "The Starry Night (Vincent van Gogh)",
+              "categoryPath": [
+                "masters",
+                "van-gogh"
+              ],
+              "width": 1200,
+              "height": 950,
+              "reference": "masters/van-gogh/starry-night/reference.jpg",
+              "lineArt": "masters/van-gogh/starry-night/lineart.png",
+              "thumbnail": "masters/van-gogh/starry-night/thumb.jpg",
+              "artist": "Vincent van Gogh",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "sunflowers",
+              "title": "Sunflowers (Vincent van Gogh)",
+              "categoryPath": [
+                "masters",
+                "van-gogh"
+              ],
+              "width": 951,
+              "height": 1200,
+              "reference": "masters/van-gogh/sunflowers/reference.jpg",
+              "lineArt": "masters/van-gogh/sunflowers/lineart.png",
+              "thumbnail": "masters/van-gogh/sunflowers/thumb.jpg",
+              "artist": "Vincent van Gogh",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Vincent_Willem_van_Gogh_127.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            }
+          ]
+        },
+        {
+          "id": "vermeer",
+          "label": "Johannes Vermeer",
+          "items": [
+            {
+              "id": "girl-with-a-pearl-earring",
+              "title": "Girl with a Pearl Earring (Johannes Vermeer)",
+              "categoryPath": [
+                "masters",
+                "vermeer"
+              ],
+              "width": 839,
+              "height": 1200,
+              "reference": "masters/vermeer/girl-with-a-pearl-earring/reference.jpg",
+              "lineArt": "masters/vermeer/girl-with-a-pearl-earring/lineart.png",
+              "thumbnail": "masters/vermeer/girl-with-a-pearl-earring/thumb.jpg",
+              "artist": "Johannes Vermeer",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Johannes_Vermeer_(1632-1675)_-_The_Girl_With_The_Pearl_Earring_(1665).jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            }
+          ]
+        },
+        {
+          "id": "hokusai",
+          "label": "Katsushika Hokusai",
+          "items": [
+            {
+              "id": "the-great-wave",
+              "title": "The Great Wave off Kanagawa (Katsushika Hokusai)",
+              "categoryPath": [
+                "masters",
+                "hokusai"
+              ],
+              "width": 1200,
+              "height": 807,
+              "reference": "masters/hokusai/the-great-wave/reference.jpg",
+              "lineArt": "masters/hokusai/the-great-wave/lineart.png",
+              "thumbnail": "masters/hokusai/the-great-wave/thumb.jpg",
+              "artist": "Katsushika Hokusai",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tsunami_by_hokusai_19th_century.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            }
+          ]
+        },
+        {
+          "id": "classic-masters",
+          "label": "Classic Masters",
+          "items": [
+            {
+              "id": "the-fighting-temeraire",
+              "title": "The Fighting Temeraire (J. M. W. Turner)",
+              "categoryPath": [
+                "masters",
+                "classic-masters"
+              ],
+              "width": 1200,
+              "height": 891,
+              "reference": "masters/classic-masters/the-fighting-temeraire/reference.jpg",
+              "lineArt": "masters/classic-masters/the-fighting-temeraire/lineart.png",
+              "thumbnail": "masters/classic-masters/the-fighting-temeraire/thumb.jpg",
+              "artist": "J. M. W. Turner",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Fighting_Temeraire,_JMW_Turner,_National_Gallery.jpg",
               "license": "Public Domain",
               "source": "Wikimedia Commons"
             }
@@ -163,6 +613,57 @@
               "sourceUrl": "https://commons.wikimedia.org/wiki/File:Arizona_grand_canyons.jpg",
               "license": "Public Domain",
               "source": "Wikimedia Commons"
+            },
+            {
+              "id": "victoria-falls",
+              "title": "Victoria Falls",
+              "categoryPath": [
+                "wonders",
+                "natural-wonders"
+              ],
+              "width": 1200,
+              "height": 800,
+              "reference": "wonders/natural-wonders/victoria-falls/reference.jpg",
+              "lineArt": "wonders/natural-wonders/victoria-falls/lineart.png",
+              "thumbnail": "wonders/natural-wonders/victoria-falls/thumb.jpg",
+              "artist": "John Walker / Pbsouthwood",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Natural_wonders_topic_image_Victoria_falls.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "aurora-borealis",
+              "title": "Aurora Borealis over Lofoten",
+              "categoryPath": [
+                "wonders",
+                "natural-wonders"
+              ],
+              "width": 1200,
+              "height": 800,
+              "reference": "wonders/natural-wonders/aurora-borealis/reference.jpg",
+              "lineArt": "wonders/natural-wonders/aurora-borealis/lineart.png",
+              "thumbnail": "wonders/natural-wonders/aurora-borealis/thumb.jpg",
+              "artist": "Johannes Groll followhansi",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Lofoten,_Norway_(Unsplash).jpg",
+              "license": "CC0",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "monument-valley",
+              "title": "Monument Valley",
+              "categoryPath": [
+                "wonders",
+                "natural-wonders"
+              ],
+              "width": 1200,
+              "height": 914,
+              "reference": "wonders/natural-wonders/monument-valley/reference.jpg",
+              "lineArt": "wonders/natural-wonders/monument-valley/lineart.png",
+              "thumbnail": "wonders/natural-wonders/monument-valley/thumb.jpg",
+              "artist": "Carol M. Highsmith",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Formations_in_Monument_Valley,_a_Navajo_Nation_park_largely_in_Arizona_but_stretching_into_Utah_LCCN2011631995.tif",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
             }
           ]
         },
@@ -185,6 +686,91 @@
               "artist": "Eduard Spelterini",
               "sourceUrl": "https://commons.wikimedia.org/wiki/File:Spelterini_Pyramids.jpg",
               "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "colosseum",
+              "title": "Colosseum",
+              "categoryPath": [
+                "wonders",
+                "ancient-wonders"
+              ],
+              "width": 1200,
+              "height": 755,
+              "reference": "wonders/ancient-wonders/colosseum/reference.jpg",
+              "lineArt": "wonders/ancient-wonders/colosseum/lineart.png",
+              "thumbnail": "wonders/ancient-wonders/colosseum/thumb.jpg",
+              "artist": "Wilfredo Rodr\u00edguez (Wilfredor)",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Colosseum_of_Rome,_Italy.jpg",
+              "license": "CC0",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "machu-picchu",
+              "title": "Machu Picchu",
+              "categoryPath": [
+                "wonders",
+                "ancient-wonders"
+              ],
+              "width": 900,
+              "height": 1200,
+              "reference": "wonders/ancient-wonders/machu-picchu/reference.jpg",
+              "lineArt": "wonders/ancient-wonders/machu-picchu/lineart.png",
+              "thumbnail": "wonders/ancient-wonders/machu-picchu/thumb.jpg",
+              "artist": "Allard Schmidt (The Netherlands)",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Peru_Machu_Picchu_Sunrise.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "petra-treasury",
+              "title": "Petra Treasury (Al-Khazneh)",
+              "categoryPath": [
+                "wonders",
+                "ancient-wonders"
+              ],
+              "width": 900,
+              "height": 1200,
+              "reference": "wonders/ancient-wonders/petra-treasury/reference.jpg",
+              "lineArt": "wonders/ancient-wonders/petra-treasury/lineart.png",
+              "thumbnail": "wonders/ancient-wonders/petra-treasury/thumb.jpg",
+              "artist": "Mustang Joe",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Petra_Treasury_(53246113076).jpg",
+              "license": "CC0",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "great-wall-of-china",
+              "title": "Great Wall of China",
+              "categoryPath": [
+                "wonders",
+                "ancient-wonders"
+              ],
+              "width": 1200,
+              "height": 898,
+              "reference": "wonders/ancient-wonders/great-wall-of-china/reference.jpg",
+              "lineArt": "wonders/ancient-wonders/great-wall-of-china/lineart.png",
+              "thumbnail": "wonders/ancient-wonders/great-wall-of-china/thumb.jpg",
+              "artist": "Velatrix",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Great_Wall_of_China_July_2006.JPG",
+              "license": "CC0",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "stonehenge",
+              "title": "Stonehenge",
+              "categoryPath": [
+                "wonders",
+                "ancient-wonders"
+              ],
+              "width": 1200,
+              "height": 800,
+              "reference": "wonders/ancient-wonders/stonehenge/reference.jpg",
+              "lineArt": "wonders/ancient-wonders/stonehenge/lineart.png",
+              "thumbnail": "wonders/ancient-wonders/stonehenge/thumb.jpg",
+              "artist": "Tristan J. Wilson",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:TJDW_Stonehenge_20111107.tif",
+              "license": "CC0",
               "source": "Wikimedia Commons"
             }
           ]
@@ -215,13 +801,167 @@
               "sourceUrl": "https://commons.wikimedia.org/wiki/File:Street_scene_with_vintage_car_in_old_Havana,_Cuba_LCCN2010638648.tif",
               "license": "Public Domain",
               "source": "Wikimedia Commons"
+            },
+            {
+              "id": "venice-canal-gondolas",
+              "title": "Venice Canal and Gondolas",
+              "categoryPath": [
+                "everyday-life",
+                "street-scenes"
+              ],
+              "width": 1200,
+              "height": 794,
+              "reference": "everyday-life/street-scenes/venice-canal-gondolas/reference.jpg",
+              "lineArt": "everyday-life/street-scenes/venice-canal-gondolas/lineart.png",
+              "thumbnail": "everyday-life/street-scenes/venice-canal-gondolas/thumb.jpg",
+              "artist": "Gary Houston",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Gondola-Corner-Valmarana-Grimani-20050524-054.jpg",
+              "license": "CC0",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "cafe-terrace-at-night",
+              "title": "Caf\u00e9 Terrace at Night, Arles (Van Gogh)",
+              "categoryPath": [
+                "everyday-life",
+                "street-scenes"
+              ],
+              "width": 962,
+              "height": 1200,
+              "reference": "everyday-life/street-scenes/cafe-terrace-at-night/reference.jpg",
+              "lineArt": "everyday-life/street-scenes/cafe-terrace-at-night/lineart.png",
+              "thumbnail": "everyday-life/street-scenes/cafe-terrace-at-night/thumb.jpg",
+              "artist": "Vincent van Gogh",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Van_Gogh_-_Terrace_of_a_Caf%C3%A9_at_Night_(Place_du_Forum)_1888.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "farmers-market-produce-stand",
+              "title": "Farmers Market Produce Stand",
+              "categoryPath": [
+                "everyday-life",
+                "street-scenes"
+              ],
+              "width": 1200,
+              "height": 801,
+              "reference": "everyday-life/street-scenes/farmers-market-produce-stand/reference.jpg",
+              "lineArt": "everyday-life/street-scenes/farmers-market-produce-stand/lineart.png",
+              "thumbnail": "everyday-life/street-scenes/farmers-market-produce-stand/thumb.jpg",
+              "artist": "Carol M. Highsmith",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Farmer_James_Boyd_sells_the_fruits_(and_vegetables)_of_the_field_at_this_roadside_produce_market_in_Hearne,_a_small_town_in_Robertson_County,_Texas_LCCN2014633921.tif",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "fishing-boats-harbor",
+              "title": "Fishing Boats in the Harbor",
+              "categoryPath": [
+                "everyday-life",
+                "street-scenes"
+              ],
+              "width": 1200,
+              "height": 800,
+              "reference": "everyday-life/street-scenes/fishing-boats-harbor/reference.jpg",
+              "lineArt": "everyday-life/street-scenes/fishing-boats-harbor/lineart.png",
+              "thumbnail": "everyday-life/street-scenes/fishing-boats-harbor/thumb.jpg",
+              "artist": "Carol M. Highsmith",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bayou_La_Batre,_Alabama,_is_a_fishing_village_with_a_seafood-processing_harbor_for_fishing_boats_and_shrimp_boats_LCCN2010637887.tif",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
             }
           ]
         },
         {
           "id": "still-lifes",
           "label": "Still Lifes",
-          "items": []
+          "items": [
+            {
+              "id": "vase-of-flowers",
+              "title": "Vase of Flowers (Armand Guillaumin)",
+              "categoryPath": [
+                "everyday-life",
+                "still-lifes"
+              ],
+              "width": 1000,
+              "height": 1200,
+              "reference": "everyday-life/still-lifes/vase-of-flowers/reference.jpg",
+              "lineArt": "everyday-life/still-lifes/vase-of-flowers/lineart.png",
+              "thumbnail": "everyday-life/still-lifes/vase-of-flowers/thumb.jpg",
+              "artist": "Armand Guillaumin",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Still_Life_with_Vase_of_Flowers_by_Armand_Guillaumin.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "apples-and-oranges",
+              "title": "Still Life with Apples (Paul C\u00e9zanne)",
+              "categoryPath": [
+                "everyday-life",
+                "still-lifes"
+              ],
+              "width": 1200,
+              "height": 959,
+              "reference": "everyday-life/still-lifes/apples-and-oranges/reference.jpg",
+              "lineArt": "everyday-life/still-lifes/apples-and-oranges/lineart.png",
+              "thumbnail": "everyday-life/still-lifes/apples-and-oranges/thumb.jpg",
+              "artist": "Paul C\u00e9zanne",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Paul_C%C3%A9zanne_-_Still_Life_with_Apples_-_Google_Art_Project.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "teapot-and-cup",
+              "title": "Teapot and Cup (Pierre-Auguste Renoir)",
+              "categoryPath": [
+                "everyday-life",
+                "still-lifes"
+              ],
+              "width": 1200,
+              "height": 1153,
+              "reference": "everyday-life/still-lifes/teapot-and-cup/reference.jpg",
+              "lineArt": "everyday-life/still-lifes/teapot-and-cup/lineart.png",
+              "thumbnail": "everyday-life/still-lifes/teapot-and-cup/thumb.jpg",
+              "artist": "Pierre-Auguste Renoir",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Teapot_and_cup_(Th%C3%A9i%C3%A8re_et_tasse)_by_Pierre-Auguste_Renoir.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "books-and-teapot",
+              "title": "Books and Teapot (Preston Dickinson)",
+              "categoryPath": [
+                "everyday-life",
+                "still-lifes"
+              ],
+              "width": 1200,
+              "height": 887,
+              "reference": "everyday-life/still-lifes/books-and-teapot/reference.jpg",
+              "lineArt": "everyday-life/still-lifes/books-and-teapot/lineart.png",
+              "thumbnail": "everyday-life/still-lifes/books-and-teapot/thumb.jpg",
+              "artist": "Preston Dickinson",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tabletop_Still_Life_Books_and_Teapot.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "bread-apples-and-bottle",
+              "title": "Bread, Apples, Grapes and a Bottle (Luis Mel\u00e9ndez)",
+              "categoryPath": [
+                "everyday-life",
+                "still-lifes"
+              ],
+              "width": 1078,
+              "height": 1200,
+              "reference": "everyday-life/still-lifes/bread-apples-and-bottle/reference.jpg",
+              "lineArt": "everyday-life/still-lifes/bread-apples-and-bottle/lineart.png",
+              "thumbnail": "everyday-life/still-lifes/bread-apples-and-bottle/thumb.jpg",
+              "artist": "Luis Egidio Mel\u00e9ndez",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Luis_Mel%C3%A9ndez_-_Still_Life_with_Bread,_Apples,_Grapes_and_a_Bottle_-_Google_Art_Project.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            }
+          ]
         }
       ]
     },
@@ -249,13 +989,116 @@
               "sourceUrl": "https://commons.wikimedia.org/wiki/File:20190913-FS-PJK-04559_TONED.jpg",
               "license": "Public Domain",
               "source": "Wikimedia Commons"
+            },
+            {
+              "id": "bald-eagle",
+              "title": "Bald Eagle",
+              "categoryPath": [
+                "wildlife",
+                "birds"
+              ],
+              "width": 1200,
+              "height": 900,
+              "reference": "wildlife/birds/bald-eagle/reference.jpg",
+              "lineArt": "wildlife/birds/bald-eagle/lineart.png",
+              "thumbnail": "wildlife/birds/bald-eagle/thumb.jpg",
+              "artist": "U.S. Fish and Wildlife Service - Midwest Region",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bald_eagle_(53625560324).jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "barn-owl",
+              "title": "Barn Owl",
+              "categoryPath": [
+                "wildlife",
+                "birds"
+              ],
+              "width": 1200,
+              "height": 800,
+              "reference": "wildlife/birds/barn-owl/reference.jpg",
+              "lineArt": "wildlife/birds/barn-owl/lineart.png",
+              "thumbnail": "wildlife/birds/barn-owl/thumb.jpg",
+              "artist": "Andy Chilton",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Barn_Owl,_Manchester_area,_UK,_by_Andy_Chilton_2016-07-06_(Unsplash).jpg",
+              "license": "CC0",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "belted-kingfisher",
+              "title": "Belted Kingfisher",
+              "categoryPath": [
+                "wildlife",
+                "birds"
+              ],
+              "width": 1200,
+              "height": 889,
+              "reference": "wildlife/birds/belted-kingfisher/reference.jpg",
+              "lineArt": "wildlife/birds/belted-kingfisher/lineart.png",
+              "thumbnail": "wildlife/birds/belted-kingfisher/thumb.jpg",
+              "artist": "David Whelan",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kingfisher_staring_(29124016762).jpg",
+              "license": "CC0",
+              "source": "Wikimedia Commons"
             }
           ]
         },
         {
           "id": "land-mammals",
           "label": "Land Mammals",
-          "items": []
+          "items": [
+            {
+              "id": "brown-bear-by-naknek-lake",
+              "title": "Brown Bear by Naknek Lake",
+              "categoryPath": [
+                "wildlife",
+                "land-mammals"
+              ],
+              "width": 800,
+              "height": 1200,
+              "reference": "wildlife/land-mammals/brown-bear-by-naknek-lake/reference.jpg",
+              "lineArt": "wildlife/land-mammals/brown-bear-by-naknek-lake/lineart.png",
+              "thumbnail": "wildlife/land-mammals/brown-bear-by-naknek-lake/thumb.jpg",
+              "artist": "R. Jensen, National Park Service (Katmai National Park and Preserve)",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bear_32_on_Naknek_beach_NPS_Photo_R._Jensen_(48809540708).jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "red-fox",
+              "title": "Red Fox",
+              "categoryPath": [
+                "wildlife",
+                "land-mammals"
+              ],
+              "width": 1200,
+              "height": 781,
+              "reference": "wildlife/land-mammals/red-fox/reference.jpg",
+              "lineArt": "wildlife/land-mammals/red-fox/lineart.png",
+              "thumbnail": "wildlife/land-mammals/red-fox/thumb.jpg",
+              "artist": "Sarvis John, U.S. Fish and Wildlife Service",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Red_fox_detailed_photo.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "elk",
+              "title": "Elk",
+              "categoryPath": [
+                "wildlife",
+                "land-mammals"
+              ],
+              "width": 1200,
+              "height": 903,
+              "reference": "wildlife/land-mammals/elk/reference.jpg",
+              "lineArt": "wildlife/land-mammals/elk/lineart.png",
+              "thumbnail": "wildlife/land-mammals/elk/thumb.jpg",
+              "artist": "Jan Kronsell",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cervus_canadensis_YNP.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            }
+          ]
         },
         {
           "id": "underwater",
@@ -276,6 +1119,40 @@
               "artist": "Randall Ruiz ruizra",
               "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sea_turtle_swimming_(Unsplash).jpg",
               "license": "CC0",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "regal-sea-goddess-nudibranch",
+              "title": "Regal Sea Goddess Nudibranch",
+              "categoryPath": [
+                "wildlife",
+                "underwater"
+              ],
+              "width": 1200,
+              "height": 781,
+              "reference": "wildlife/underwater/regal-sea-goddess-nudibranch/reference.jpg",
+              "lineArt": "wildlife/underwater/regal-sea-goddess-nudibranch/lineart.png",
+              "thumbnail": "wildlife/underwater/regal-sea-goddess-nudibranch/thumb.jpg",
+              "artist": "Greg McFall (NOAA's National Ocean Service)",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Regal_Sea_Goddess_Nudibranch.jpg",
+              "license": "Public Domain",
+              "source": "Wikimedia Commons"
+            },
+            {
+              "id": "clownfish-and-anemone",
+              "title": "Clownfish and Sea Anemone",
+              "categoryPath": [
+                "wildlife",
+                "underwater"
+              ],
+              "width": 1200,
+              "height": 900,
+              "reference": "wildlife/underwater/clownfish-and-anemone/reference.jpg",
+              "lineArt": "wildlife/underwater/clownfish-and-anemone/lineart.png",
+              "thumbnail": "wildlife/underwater/clownfish-and-anemone/thumb.jpg",
+              "artist": "Dr. Dwayne Meadows, NOAA/NMFS/OPR",
+              "sourceUrl": "https://commons.wikimedia.org/wiki/File:Amphiprion_chrysopterus_1.jpg",
+              "license": "Public Domain",
               "source": "Wikimedia Commons"
             }
           ]
