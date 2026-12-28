@@ -1,4 +1,3 @@
-import { useEffect } from 'preact/hooks';
 import { useApp } from '../../app/context';
 import { Icon } from '../../ui/Icon';
 import type { LineArtItem } from './manifest';
@@ -7,22 +6,32 @@ function countLabel(n: number) {
   return n === 0 ? 'Coming soon' : String(n);
 }
 
-function GalleryCard({ item, thumb, cached, loading, onOpen }: {
-  item: LineArtItem; thumb: string; cached: boolean; loading: boolean; onOpen: () => void;
+function GalleryCard({ item, thumb, cached, loading, onOpen, onRemove }: {
+  item: LineArtItem; thumb: string; cached: boolean; loading: boolean; onOpen: () => void; onRemove: () => void;
 }) {
   return (
-    <button class={`gallery-card${loading ? ' loading' : ''}`} data-gallery-item={item.id} onClick={onOpen} disabled={loading}>
+    <div class={`gallery-card${loading ? ' loading' : ''}`} data-gallery-item={item.id}>
       <span class="gallery-thumb-wrap">
-        {thumb
-          ? <img src={thumb} alt="" loading="lazy" width={item.width || 320} height={item.height || 240} />
-          : <span class="gallery-thumb-fallback" />}
-        {cached && <span class="gallery-saved">Saved offline</span>}
+        <button class="gallery-card-hit" onClick={onOpen} disabled={loading} aria-label={item.title}>
+          {thumb
+            ? <img src={thumb} alt="" loading="lazy" width={item.width || 320} height={item.height || 240} />
+            : <span class="gallery-thumb-fallback" />}
+        </button>
+        {cached && (
+          <span class="gallery-saved">
+            Saved offline
+            <button type="button" class="gallery-saved-remove" aria-label={`Remove ${item.title} from offline storage`}
+              onClick={e => { e.stopPropagation(); onRemove(); }}>×</button>
+          </span>
+        )}
         {loading && <span class="gallery-loading">Loading pair…</span>}
       </span>
-      <span class="gallery-card-title">{item.title}</span>
-      <span class="gallery-card-meta">{item.artist || 'Unknown artist'}</span>
-      <span class="gallery-card-meta">{item.width} × {item.height}</span>
-    </button>
+      <button class="gallery-card-open" onClick={onOpen} disabled={loading}>
+        <span class="gallery-card-title">{item.title}</span>
+        <span class="gallery-card-meta">{item.artist || 'Unknown artist'}</span>
+        <span class="gallery-card-meta">{item.width} × {item.height}</span>
+      </button>
+    </div>
   );
 }
 
@@ -40,14 +49,10 @@ export function GalleryPanel() {
   const loadingId = gallery.loadingId.value;
   const cachedIds = gallery.cachedIds.value;
   const offlineItems = gallery.cachedItems.value;
+  const offlineOnly = gallery.offlineOnly.value;
+  const confirmClear = gallery.confirmClearOffline.value;
+  const cachedCount = cachedIds.length;
   const allCount = gallery.manifest.value?.items.length ?? offlineItems.length;
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); gallery.hide(); } };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, gallery]);
 
   if (!open) return null;
 
@@ -63,7 +68,14 @@ export function GalleryPanel() {
             <h2 id="curated-gallery-title">Curated Gallery</h2>
             <p>Public-domain reference photos with matching line art.</p>
           </div>
-          <button class="icon" title="Close" onClick={() => gallery.hide()}><Icon name="close" size={18} /></button>
+          <div class="gallery-head-actions">
+            {cachedCount > 0 && (
+              <button type="button" class="gallery-clear-offline" onClick={() => gallery.askClearOffline()}>
+                Clear offline
+              </button>
+            )}
+            <button class="icon" title="Close" onClick={() => gallery.hide()}><Icon name="close" size={18} /></button>
+          </div>
         </div>
 
         {status === 'loading' && <p class="gallery-status">Loading the curated gallery…</p>}
@@ -78,13 +90,19 @@ export function GalleryPanel() {
 
         {(status === 'ready' || (showOffline && offlineItems.length > 0)) && <>
           <div class="gallery-pills" role="tablist" aria-label="Gallery categories">
-            <button class={!categoryId ? 'on' : ''} onClick={() => gallery.selectCategory(null)}>
+            <button class={!offlineOnly && !categoryId ? 'on' : ''} onClick={() => gallery.selectCategory(null)}>
               All <i>{allCount}</i>
             </button>
+            {cachedCount > 0 && (
+              <button class={offlineOnly ? 'on' : ''} data-gallery-offline-filter=""
+                onClick={() => gallery.selectOffline()}>
+                Offline ({cachedCount})
+              </button>
+            )}
             {categories.map(category => {
               const n = gallery.countFor([category.id]);
               return (
-                <button key={category.id} class={categoryId === category.id ? 'on' : ''}
+                <button key={category.id} class={!offlineOnly && categoryId === category.id ? 'on' : ''}
                   onClick={() => gallery.selectCategory(category.id)}>
                   {category.label} <i>{n}</i>
                 </button>
@@ -92,7 +110,7 @@ export function GalleryPanel() {
             })}
           </div>
 
-          {categoryId && subcategories.length > 0 && (
+          {categoryId && !offlineOnly && subcategories.length > 0 && (
             <div class="gallery-pills gallery-subpills" role="tablist" aria-label="Gallery subcategories">
               <button class={!subcategoryId ? 'on' : ''} onClick={() => gallery.selectSubcategory(null)}>
                 All {gallery.selectedCategory.value?.label} <i>{gallery.countFor([categoryId])}</i>
@@ -110,15 +128,30 @@ export function GalleryPanel() {
           )}
 
           {gridItems.length === 0
-            ? <p class="gallery-status">{subcategoryId && gallery.countFor([categoryId!, subcategoryId]) === 0 ? 'Coming soon' : 'No pictures in this category yet.'}</p>
+            ? <p class="gallery-status">{offlineOnly ? 'No pictures saved offline yet.' : subcategoryId && gallery.countFor([categoryId!, subcategoryId]) === 0 ? 'Coming soon' : 'No pictures in this category yet.'}</p>
             : <div class="gallery-grid">
               {gridItems.map(item => (
                 <GalleryCard key={item.id} item={item} thumb={gallery.thumbUrl(item)} cached={cachedIds.includes(item.id)}
-                  loading={loadingId === item.id} onOpen={() => void gallery.loadItem(item)} />
+                  loading={loadingId === item.id} onOpen={() => void gallery.loadItem(item)}
+                  onRemove={() => void gallery.removeOffline(item.id)} />
               ))}
             </div>}
         </>}
       </div>
+
+      {confirmClear && (
+        <div class="confirm-backdrop gallery-confirm" data-confirm-modal="" role="presentation"
+          onClick={e => { if (e.target === e.currentTarget) gallery.cancelClearOffline(); }}>
+          <div class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="clear-offline-title" aria-describedby="clear-offline-body">
+            <h2 id="clear-offline-title">Clear offline images?</h2>
+            <p id="clear-offline-body">This will remove {cachedCount} saved {cachedCount === 1 ? 'pair' : 'pairs'} from this device.</p>
+            <div class="confirm-actions">
+              <button type="button" class="confirm-cancel" onClick={() => gallery.cancelClearOffline()}>Cancel</button>
+              <button type="button" class="confirm-ok" onClick={() => void gallery.clearOffline()}>Clear</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

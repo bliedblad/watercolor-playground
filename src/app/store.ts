@@ -803,6 +803,7 @@ export class AppStore {
 
   /** Escape: the most transient thing goes first. */
   escape() {
+    if (this.curatedGallery.confirmClearOffline.peek()) { this.curatedGallery.cancelClearOffline(); return; }
     if (this.curatedGallery.open.peek()) { this.curatedGallery.hide(); return; }
     if (this.confirmClear.peek()) { this.cancelClear(); return; }
     if (this.dropped.peek()) { this.closeDrop(); return; }
