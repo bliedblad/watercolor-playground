@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { ActionBar } from '../components/ActionBar';
 import { HandOverlay } from '../components/HandOverlay';
 import { HistoryPanel } from '../components/HistoryPanel';
-import { ClearConfirm, DropChoice, FillChoice, Ghost, Toast } from '../components/Overlays';
+import { ClearConfirm, DropChoice, Ghost, Toast } from '../components/Overlays';
 import { Palette } from '../components/Palette';
 import { Paper } from '../components/Paper';
 import { PaperPanel } from '../components/PaperPanel';
@@ -54,7 +54,6 @@ function Chrome() {
     <RefFrame />
     <Ghost />
     <DropChoice />
-    <FillChoice />
     <HandOverlay />
     <ClearConfirm />
   </>;

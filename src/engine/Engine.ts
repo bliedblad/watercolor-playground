@@ -960,7 +960,7 @@ export class WatercolorEngine {
     let src: HTMLCanvasElement | null = null;
     if (img) {
       const max = Math.min(MAX_REF_SIDE, this.gl.getParameter(this.gl.MAX_TEXTURE_SIZE) as number);
-      // kept on the CPU as well, so the Fill tool can find areas on it (see readReferenceFlat)
+      // kept on the CPU as well, so undo, save and placement can reuse the downscaled image
       const s = Math.min(1, max / Math.max(img.width, img.height));
       src = document.createElement('canvas');
       src.width = Math.max(1, Math.round(img.width * s)); src.height = Math.max(1, Math.round(img.height * s));
@@ -1002,28 +1002,6 @@ export class WatercolorEngine {
     this.referenceRect = { x: (1 - w) / 2, y: (1 - h) / 2, w, h };
   }
 
-  /**
-   * The reference as placed on the paper, at document resolution, over plain white
-   * (where it does not cover the paper, and through any transparency). Same layout as
-   * readFlat: RGBA8, opaque, row 0 is document y = 0. Null without a reference.
-   */
-  readReferenceFlat(): Uint8Array | null {
-    if (!this.ref) return null;
-    const { dw, dh } = this, r = this.refRect;
-    const c = document.createElement('canvas');
-    c.width = dw; c.height = dh;
-    const ctx = c.getContext('2d', { willReadFrequently: true })!;
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, dw, dh);
-    // canvas rows run top-down, document uv runs bottom-up
-    ctx.drawImage(this.ref.src, r.x * dw, (1 - r.y - r.h) * dh, r.w * dw, r.h * dh);
-    const top = ctx.getImageData(0, 0, dw, dh).data;
-    const out = new Uint8Array(dw * dh * 4), row = dw * 4;
-    for (let y = 0; y < dh; y++) out.set(top.subarray((dh - 1 - y) * row, (dh - y) * row), y * row);
-    for (let i = 3; i < out.length; i += 4) out[i] = 255;
-    return out;
-  }
-
   get referenceRect(): RefRect { return { ...this.refRect }; }
   set referenceRect(r: RefRect) {
     const c = this.refRect;
@@ -1039,9 +1017,6 @@ export class WatercolorEngine {
     this.refOpacity = v;
     this.redraw();
   }
-
-  /** Does the Fill tool find its areas on the reference (traced) rather than on the paint? */
-  referenceForFill = false;
 
   get referenceVisible() { return this.refVisible; }
   set referenceVisible(v: boolean) { if (v !== this.refVisible) { this.refVisible = v; this.redraw(); } }
@@ -1127,31 +1102,6 @@ export class WatercolorEngine {
     this.lineBlend = v;
     this.redraw();
   }
-
-  /**
-   * The line art as placed on the paper, at document resolution, over plain white
-   * (where it does not cover the paper, and through any transparency). Same layout as
-   * readFlat: RGBA8, opaque, row 0 is document y = 0. Null without line art.
-   */
-  readLineArtFlat(): Uint8Array | null {
-    if (!this.line) return null;
-    const { dw, dh } = this, r = this.lineRect;
-    const c = document.createElement('canvas');
-    c.width = dw; c.height = dh;
-    const ctx = c.getContext('2d', { willReadFrequently: true })!;
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, dw, dh);
-    // canvas rows run top-down, document uv runs bottom-up
-    ctx.drawImage(this.line.src, r.x * dw, (1 - r.y - r.h) * dh, r.w * dw, r.h * dh);
-    const top = ctx.getImageData(0, 0, dw, dh).data;
-    const out = new Uint8Array(dw * dh * 4), row = dw * 4;
-    for (let y = 0; y < dh; y++) out.set(top.subarray((dh - 1 - y) * row, (dh - y) * row), y * row);
-    for (let i = 3; i < out.length; i += 4) out[i] = 255;
-    return out;
-  }
-
-  /** Does the Fill tool find its areas on the line art (traced) rather than on the paint? */
-  lineArtForFill = false;
 
   private redraw() { this.dirtyAll = true; this.schedule(); }
 

@@ -31,9 +31,9 @@ export interface ProjectHeader {
   doc: { w: number; h: number; sizePreset: string };
   paper: { id: string; seed: number; origin: [number, number]; scale: number; strength: number };
   paint: { rect: Rect | null; wetAgo: number; wetPeak: number; active: Rect | null; painted: Rect | null };
-  reference: null | { rect: RefRect; opacity: number; visible: boolean; forFill: boolean };
+  reference: null | { rect: RefRect; opacity: number; visible: boolean };
   /** Absent on projects saved before line art existed. */
-  lineArt?: null | { rect: RefRect; opacity: number; visible: boolean; blend: LineArtBlend; forFill?: boolean };
+  lineArt?: null | { rect: RefRect; opacity: number; visible: boolean; blend: LineArtBlend };
   tool: { params: Params; hex: string; brushId: string };
   /** Custom brush tips the painting needs (the current one, if custom). */
   brushes: Stored[];

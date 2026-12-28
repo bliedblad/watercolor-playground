@@ -64,10 +64,7 @@ export class FillStore implements PanelTool {
       this.picking.value = false;
       if (!this.active.peek()) return;
       const s = this.settings.peek();
-      // with tracing line art or a tracing reference, the areas come from those lines rather than from the paint
-      const flat = (engine.lineArtForFill && engine.readLineArtFlat())
-        || (engine.referenceForFill && engine.readReferenceFlat())
-        || engine.readFlat();
+      const flat = engine.readFlat();
       const tol = Math.round(s.tolerance * s.tolerance * 255);   // 0.25 -> 16 of 255 per channel
       const mask = pickRegion({ width: dw, height: dh, data: new Uint8ClampedArray(flat.buffer) }, px, py, tol);
       if (!mask) { showToast('Nothing to fill here'); return; }
