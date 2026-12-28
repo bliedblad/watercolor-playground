@@ -36,7 +36,7 @@ You can also turn any PNG, JPG or HEIC into a brush: choose **Import texture…*
 - **Paper.** Ten paper types, including cold press, hot press, rough, khadi, washi and kraft, at sizes from postcard to 2400 × 1600.
 - **Reference image.** Put a photo or a sketch under the paint and trace over it. iPhone HEIC photos work too. After a reference is loaded, a **Show ref / Hide ref** button on the canvas edge toggles it without reopening the Images panel.
 - **Line art.** Import a drawing onto the paper as crisp ink that stays above the paint, is never smudged by the tools, and is included when you export.
-- **Curated Gallery.** Open **Images → Browse Gallery…** to fetch public-domain reference and line-art pairs over the network, filter by category, and load both layers aligned on the sheet. Opened pairs are saved for offline use.
+- **Curated Gallery.** Open **Images → Browse Gallery…** to fetch public-domain reference and line-art pairs over the network, filter by category, and load both layers aligned on the sheet. Opened pairs are saved for offline use, and you can remove one pair or clear all of them from local storage.
 - **History.** Undo and redo any step, or jump straight to an earlier step in the History panel.
 - **File.** Download or share this artwork. Export a PNG, JPEG or WebP, share a link to the app, save a project file (`.wcp`), or keep artwork in My Gallery so you can reopen it later.
 - **Hand painting.** Turn on **Settings → Hand** and paint in front of your webcam. Pinch to paint, and rest your hand on a button to press it.

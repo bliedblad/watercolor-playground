@@ -80,3 +80,11 @@ export async function putCachedPair(pair: CachedPair): Promise<void> {
   await persistGalleryStorage();
   await withStore('readwrite', store => reqAsPromise(store.put(pair)));
 }
+
+export async function deleteCachedPair(id: string): Promise<void> {
+  await withStore('readwrite', store => reqAsPromise(store.delete(id)));
+}
+
+export async function clearCachedPairs(): Promise<void> {
+  await withStore('readwrite', store => reqAsPromise(store.clear()));
+}
