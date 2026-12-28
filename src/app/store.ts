@@ -258,8 +258,6 @@ export class AppStore {
     this.curatedGallery = new CuratedGalleryStore(this);
     this.reference.bindPlacement(() => this.lineArt, this.placementLock);
     this.lineArt.bindPlacement(() => this.reference, this.placementLock);
-    this.reference.bindFillPartner(() => this.lineArt);
-    this.lineArt.bindFillPartner(() => this.reference);
     this.exporter = new ExportStore(this.engine, () => this.paper.peek().name);
     this.project = new ProjectStore(this);
     this.gallery = new GalleryStore(this);
@@ -530,9 +528,6 @@ export class AppStore {
       this.reference.syncRect();
       this.lineArt.syncRect();
       this.placementLock.syncing = false;
-      this.reference.forFill.value = false;
-      this.reference.askFill.value = false;
-      this.lineArt.forFill.value = true;
       if (!this.reference.visible) this.reference.setVisible(true);
       if (!this.lineArt.visible) this.lineArt.setVisible(true);
       this.closePopovers();
@@ -649,10 +644,6 @@ export class AppStore {
     this.paperParams.value = sanitizePaperParams(restored);
     this.setToolStroke({ size: restored.size, water: restored.water, load: restored.load });
     this.choose(findPaletteEntry(h.tool.hex, this.palette.peek()) ?? customEntry(h.tool.hex));
-    this.reference.forFill.value = !!(h.reference?.forFill && image);
-    this.reference.askFill.value = false;
-    this.lineArt.forFill.value = !!(h.lineArt?.forFill && lineImage);
-    if (this.lineArt.forFill.peek() && this.reference.forFill.peek()) this.reference.forFill.value = false;
     let brush = this.allBrushes.peek().find(b => b.id === h.tool.brushId);
     if (!brush) {
       const stored = h.brushes.find(b => b.id === h.tool.brushId);
@@ -815,7 +806,6 @@ export class AppStore {
     if (this.curatedGallery.open.peek()) { this.curatedGallery.hide(); return; }
     if (this.confirmClear.peek()) { this.cancelClear(); return; }
     if (this.dropped.peek()) { this.closeDrop(); return; }
-    if (this.reference.askFill.peek()) { this.reference.useForFill(false); return; }
     if (this.lineArt.stopAdjust()) return;
     if (this.reference.stopAdjust()) return;
     for (const p of this.panelTools.values()) if (p.tool.stop()) return;
