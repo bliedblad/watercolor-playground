@@ -1,5 +1,5 @@
 import { effect, signal } from '@preact/signals';
-import type { DocState, LineArtBlend, RefRect, WatercolorEngine } from '../engine/Engine';
+import type { DocState, RefRect, WatercolorEngine } from '../engine/Engine';
 import { persisted } from '../app/persisted';
 import { showToast } from '../app/toast';
 import { decodeImage } from '../reference/decode';
@@ -9,12 +9,12 @@ import { decodeImage } from '../reference/decode';
 
 const KEY = 'watercolor.lineArt';
 
-interface Stored { opacity: number; visible: boolean; blend: LineArtBlend }
+interface Stored { opacity: number; visible: boolean; blend: 'multiply' }
 
-const sanitize = (v: Partial<Stored>): Stored => ({
+const sanitize = (v: Partial<Stored> & { blend?: string }): Stored => ({
   opacity: Number.isFinite(Number(v.opacity)) ? Math.min(1, Math.max(0, Number(v.opacity))) : 1,
   visible: v.visible !== false,
-  blend: v.blend === 'normal' ? 'normal' : 'multiply',
+  blend: 'multiply',
 });
 
 export class LineArtStore {
@@ -35,11 +35,14 @@ export class LineArtStore {
   private fillPartner: (() => { forFill: { value: boolean } } | null) | null = null;
 
   constructor(readonly engine: WatercolorEngine) {
+    // Drop a previously saved Normal blend so existing sessions pick up Multiply.
+    const stored = this.stored.peek();
+    this.stored.value = { opacity: stored.opacity, visible: stored.visible, blend: 'multiply' };
     effect(() => {
-      const { opacity, visible, blend } = this.stored.value;
+      const { opacity, visible } = this.stored.value;
       engine.lineArtOpacity = opacity;
       engine.lineArtVisible = visible;
-      engine.lineArtBlend = blend;
+      engine.lineArtBlend = 'multiply';
     });
     effect(() => {
       const r = this.rect.value;
@@ -55,7 +58,6 @@ export class LineArtStore {
 
   get visible() { return this.stored.value.visible; }
   get opacity() { return this.stored.value.opacity; }
-  get blend() { return this.stored.value.blend; }
 
   bindPlacement(isLinked: () => boolean, partner: () => { has: { peek(): boolean }; rect: { peek(): RefRect; value: RefRect } } | null) {
     this.isLinked = isLinked;
@@ -94,13 +96,6 @@ export class LineArtStore {
     if (this.has.peek()) this.engine.recordChange('lineart', v ? 'Line art shown' : 'Line art hidden', before);
   }
 
-  setBlend(blend: LineArtBlend) {
-    if (blend === this.blend) return;
-    const before = this.engine.documentState;
-    this.stored.value = { ...this.stored.value, blend };
-    if (this.has.peek()) this.engine.recordChange('lineart', blend === 'multiply' ? 'Line art multiply' : 'Line art normal', before);
-  }
-
   /** A move / scale / opacity gesture starts: remember where to come back to. */
   beginGesture() { this.before ??= this.engine.documentState; }
 
@@ -124,9 +119,10 @@ export class LineArtStore {
     const c = this.rect.peek();
     if (c.x !== r.rect.x || c.y !== r.rect.y || c.w !== r.rect.w || c.h !== r.rect.h) this.rect.value = { ...r.rect };
     const s = this.stored.peek();
-    if (s.opacity !== r.opacity || s.visible !== r.visible || s.blend !== r.blend) {
-      this.stored.value = { opacity: r.opacity, visible: r.visible, blend: r.blend };
+    if (s.opacity !== r.opacity || s.visible !== r.visible || s.blend !== 'multiply') {
+      this.stored.value = { opacity: r.opacity, visible: r.visible, blend: 'multiply' };
     }
+    if (r.blend !== 'multiply') this.engine.lineArtBlend = 'multiply';
   }
 
   setAdjust(on: boolean) {

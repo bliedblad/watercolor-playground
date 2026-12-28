@@ -99,15 +99,6 @@ function LineArtTab() {
     />
     {has && <>
       <Slider label="Opacity" value={line.opacity} onInput={v => line.setOpacity(v)} onChange={v => line.setOpacity(v, 'commit')} />
-      <Seg
-        label="Blend"
-        value={line.blend}
-        onChange={blend => line.setBlend(blend)}
-        options={[
-          { id: 'multiply', label: 'Multiply', title: 'White drops out so paper and washes show through; dark lines stay crisp' },
-          { id: 'normal', label: 'Normal', title: 'Keep the image as-is, including a transparent or opaque background' },
-        ]}
-      />
       <div class="seg">
         {seg(line.visible ? 'Hide' : 'Show', 'Show or hide the line art', line.visible, () => line.setVisible(!line.visible))}
         {seg('Move', 'Drag to move, drag a corner or pinch to scale', line.adjusting.value, () => { app.reference.stopAdjust(); line.setAdjust(!line.adjusting.value); })}

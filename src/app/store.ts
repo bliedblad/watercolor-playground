@@ -565,8 +565,8 @@ export class AppStore {
         ? { image, rect: h.reference.rect, opacity: h.reference.opacity, visible: h.reference.visible }
         : { image: null, rect: { x: 0, y: 0, w: 1, h: 1 }, opacity: this.reference.opacity, visible: this.reference.visible },
       lineArt: lineImage && h.lineArt
-        ? { image: lineImage, rect: h.lineArt.rect, opacity: h.lineArt.opacity, visible: h.lineArt.visible, blend: h.lineArt.blend === 'normal' ? 'normal' : 'multiply' }
-        : { image: null, rect: { x: 0, y: 0, w: 1, h: 1 }, opacity: this.lineArt.opacity, visible: this.lineArt.visible, blend: this.lineArt.blend },
+        ? { image: lineImage, rect: h.lineArt.rect, opacity: h.lineArt.opacity, visible: h.lineArt.visible, blend: 'multiply' }
+        : { image: null, rect: { x: 0, y: 0, w: 1, h: 1 }, opacity: this.lineArt.opacity, visible: this.lineArt.visible, blend: 'multiply' },
       view: h.view ?? { zoom: 1, pan: [0, 0], fitted: true },
     };
     this.engine.restore(snapshot);   // throws if the sheet does not fit this GPU
