@@ -11,22 +11,31 @@ const SLIDERS: SliderSpec<FillSettings>[] = [
   { key: 'soft', label: 'Soft edge', hint: 'Feather the wash at the edge of the area' },
 ];
 
-const SOURCES: { id: boolean; label: string; title: string }[] = [
-  { id: false, label: 'Paint', title: 'Areas end where the paint changes colour' },
-  { id: true, label: 'Reference', title: 'Areas end at the lines of the reference image, like tracing it' },
-];
-
 const MODES: { id: FillSettings['mode']; label: string }[] = [{ id: 'paint', label: 'Paint' }, { id: 'water', label: 'Water' }];
+
+type FillSource = 'paint' | 'reference' | 'lineart';
 
 export function FillPanel({ tool }: { tool: FillStore }) {
   const app = useApp();
   const s = tool.settings.value;
   const ref = app.reference;
+  const line = app.lineArt;
+  const sources: { id: FillSource; label: string; title: string }[] = [
+    { id: 'paint', label: 'Paint', title: 'Areas end where the paint changes colour' },
+    ...(ref.has.value ? [{ id: 'reference' as const, label: 'Reference', title: 'Areas end at the shapes of the reference image, like tracing it' }] : []),
+    ...(line.has.value ? [{ id: 'lineart' as const, label: 'Line Art', title: 'Areas stay inside the ink lines of the line art, like a coloring book' }] : []),
+  ];
+  const source: FillSource = line.has.value && line.forFill.value ? 'lineart' : ref.has.value && ref.forFill.value ? 'reference' : 'paint';
+  const setSource = (id: FillSource) => {
+    if (id === 'lineart') line.useForFill(true);
+    else if (id === 'reference') ref.useForFill(true);
+    else { line.useForFill(false); ref.useForFill(false); }
+  };
   return (
     <div class="panel-tool-body fill">
       <div class="tool-rows">
         <Row label="Fill with"><Seg options={MODES} value={s.mode} onChange={mode => tool.set({ mode })} /></Row>
-        {ref.has.value && <Row label="Areas from"><Seg options={SOURCES} value={ref.forFill.value} onChange={on => ref.useForFill(on)} /></Row>}
+        {sources.length > 1 && <Row label="Areas from"><Seg options={sources} value={source} onChange={setSource} /></Row>}
         <SliderRows spec={SLIDERS} settings={s} onChange={p => tool.set(p)} />
       </div>
     </div>

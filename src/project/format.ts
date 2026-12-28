@@ -33,7 +33,7 @@ export interface ProjectHeader {
   paint: { rect: Rect | null; wetAgo: number; wetPeak: number; active: Rect | null; painted: Rect | null };
   reference: null | { rect: RefRect; opacity: number; visible: boolean; forFill: boolean };
   /** Absent on projects saved before line art existed. */
-  lineArt?: null | { rect: RefRect; opacity: number; visible: boolean; blend: LineArtBlend };
+  lineArt?: null | { rect: RefRect; opacity: number; visible: boolean; blend: LineArtBlend; forFill?: boolean };
   tool: { params: Params; hex: string; brushId: string };
   /** Custom brush tips the painting needs (the current one, if custom). */
   brushes: Stored[];
