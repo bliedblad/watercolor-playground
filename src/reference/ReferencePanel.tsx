@@ -16,7 +16,7 @@ export function ReferencePanel() {
   const either = ref.has.value || line.has.value;
   const moving = app.layersAdjusting.value;
   return (
-    <Panel class="popover reference" open={app.popover.value === 'reference'} role="dialog" label="Reference and line art">
+    <Panel class="popover reference" open={app.popover.value === 'reference'} role="dialog" label="Images">
       <button class="import gallery-entry" onClick={() => void app.curatedGallery.show()}>
         <Icon name="library" size={16} /><span>Browse Gallery…</span>
       </button>
