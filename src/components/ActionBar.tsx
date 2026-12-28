@@ -4,13 +4,13 @@ import type { PopoverId } from '../app/store';
 import { Icon } from '../ui/Icon';
 import { Panel } from '../ui/Panel';
 
-function Action({ icon, label, title, onClick, disabled, danger, popover }: {
-  icon: string; label: string; title: string; onClick(): void; disabled?: boolean; danger?: boolean; popover?: PopoverId;
+function Action({ icon, label, title, ariaLabel, onClick, disabled, danger, popover }: {
+  icon: string; label: string; title: string; ariaLabel?: string; onClick(): void; disabled?: boolean; danger?: boolean; popover?: PopoverId;
 }) {
   const app = useApp();
   const on = popover !== undefined && app.popover.value === popover;
   return (
-    <button class={`${on ? 'on' : ''}${danger ? ' danger' : ''}`} title={title} disabled={disabled} onClick={onClick}
+    <button class={`${on ? 'on' : ''}${danger ? ' danger' : ''}`} title={title} aria-label={ariaLabel} disabled={disabled} onClick={onClick}
       aria-expanded={popover !== undefined ? on : undefined}>
       <Icon name={icon} /><span>{label}</span>
     </button>
@@ -37,7 +37,7 @@ export function ActionBar() {
       </div>
       <div class="actions-zone actions-right">
         <Action icon="paper" label="Paper" title="Paper texture: swap the sheet at any time" popover="paper" onClick={() => app.togglePopover('paper')} />
-        <Action icon="image" label="Ref" title="Reference image under the paint, or line art on top (R to show / hide the reference)" popover="reference" onClick={() => app.togglePopover('reference')} />
+        <Action icon="image" label="Images" title="Images (reference, line art, and gallery)" ariaLabel="Images (reference, line art, and gallery)" popover="reference" onClick={() => app.togglePopover('reference')} />
         <Action icon="sliders" label="Settings" title="Settings" popover="settings" onClick={() => app.togglePopover('settings')} />
       </div>
     </Panel>

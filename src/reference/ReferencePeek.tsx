@@ -1,7 +1,7 @@
 import { useApp } from '../app/context';
 import { Icon } from '../ui/Icon';
 
-/** One-tap show / hide for the reference image, so iPad artists need not reopen the Ref panel. */
+/** One-tap show / hide for the reference image, so iPad artists need not reopen the Images panel. */
 export function ReferencePeek() {
   const app = useApp();
   const has = app.reference.has.value;
